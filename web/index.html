@@ -329,6 +329,13 @@
   .voice blockquote { margin: 0; font-size: 15.5px; line-height: 1.5; color: #e3e7f5; }
   .voice .ft { display: flex; justify-content: space-between; gap: 10px; font: 12px var(--mono); color: var(--dim); margin-top: auto; padding-top: 10px; border-top: 1px solid var(--rule); }
   .voice .ft span:last-child { color: var(--qubit); }
+
+  div.voice { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: rgba(16,20,42,.92); border: 1px solid var(--rule2); color: var(--text); }
+  .voice .ft a { color: var(--qubit); text-decoration: none; }
+  .voice .xembed { position: absolute; left: -9999px; top: 0; width: 360px; visibility: hidden; }
+  .voice.live .xembed { position: static; width: auto; visibility: visible; margin: -4px -6px 0; }
+  .voice.live .who, .voice.live blockquote { display: none; }
+  .voice .xembed iframe { display: block; width: 100%; border: 0; color-scheme: normal; }
   .srcnote { font-size: 12.5px; color: var(--dim); margin: 14px 0 0; }
   .srcnote a { color: var(--dim); }
   .answer { display: grid; gap: 1px; background: rgba(61,220,151,.25); border: 1px solid rgba(61,220,151,.35); }
@@ -349,7 +356,7 @@
       <span class="brand-name">QVAULT<small>Quantum Vault</small></span>
     </a>
     <span class="net" id="net">connecting</span>
-    <span class="social"><a class="gh" href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a><a class="gh" title="Quantum Vault on X" aria-label="Quantum Vault on X"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
+    <span class="social"><a class="gh" href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a><a class="gh" href="https://x.com/qvaultfinance" target="_blank" rel="noopener" title="Quantum Vault on X (@qvaultfinance)" aria-label="Quantum Vault on X"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
     <div class="meta"><span><i></i>block <b id="blk">…</b></span><span class="withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><b id="px">…</b></span></div>
   </div>
   <nav class="tabs" aria-label="Pages">
@@ -407,11 +414,12 @@
       <h2 class="h2">What the people building it are saying</h2>
       <p class="lede">Researchers, investors and the founders of the largest blockchains on how close the risk is. Tap a card to read the original.</p>
       <div class="voices">
-        <a class="voice" href="https://x.com/eastdakota/status/2128329678633287903" target="_blank" rel="noopener">
+        <div class="voice xpost" data-tweet="2128329678633287903">
           <div class="who"><span class="mono-av" style="background:#F6821F">MP</span><div><div class="nm">Matthew Prince</div><div class="hd">@eastdakota · Cloudflare CEO</div></div><span class="plat">X</span></div>
           <blockquote>“Do not ignore this. Do not underestimate it. Yes, we were briefed on something. Yes, it’s a big deal. No, we can’t give you all the details yet. But it is urgent to move encrypted systems to post-quantum (maybe more appropriately called post-AI) standards.”</blockquote>
-          <div class="ft"><span>Dec 2026</span><span>View post ↗</span></div>
-        </a>
+          <div class="xembed"></div>
+          <div class="ft"><span>Dec 2026</span><a href="https://x.com/eastdakota/status/2128329678633287903" target="_blank" rel="noopener">View on X ↗</a></div>
+        </div>
         <a class="voice" href="https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/" target="_blank" rel="noopener">
           <div class="who"><span class="mono-av" style="background:#7FD6FF">G</span><div><div class="nm">Google Quantum AI</div><div class="hd">Ryan Babbush &amp; Hartmut Neven</div></div><span class="plat">Google Research</span></div>
           <blockquote>“…future quantum computers may break the elliptic curve cryptography that protects cryptocurrency with fewer qubits and gates than previously realized.”</blockquote>
@@ -422,31 +430,35 @@
           <blockquote>“Given the current staggering rate of hardware progress, I now think it’s a live possibility that we’ll have a fault-tolerant quantum computer running Shor’s algorithm before the next US presidential election.”</blockquote>
           <div class="ft"><span>Nov 2025</span><span>Read on Shtetl-Optimized ↗</span></div>
         </a>
-        <a class="voice" href="https://x.com/hosseeb/status/2038831850270126110" target="_blank" rel="noopener">
+        <div class="voice xpost" data-tweet="2038831850270126110">
           <div class="who"><span class="mono-av" style="background:#C77D4A">HQ</span><div><div class="nm">Haseeb Qureshi</div><div class="hd">@hosseeb · Dragonfly</div></div><span class="plat">X</span></div>
           <blockquote>“Post-quantum is no longer a drill.”</blockquote>
-          <div class="ft"><span>Mar 2026</span><span>View post ↗</span></div>
-        </a>
-        <a class="voice" href="https://x.com/drakefjustin/status/2014791629408784816" target="_blank" rel="noopener">
+          <div class="xembed"></div>
+          <div class="ft"><span>Mar 2026</span><a href="https://x.com/hosseeb/status/2038831850270126110" target="_blank" rel="noopener">View on X ↗</a></div>
+        </div>
+        <div class="voice xpost" data-tweet="2014791629408784816">
           <div class="who"><span class="mono-av" style="background:#9FA8FF">JD</span><div><div class="nm">Justin Drake</div><div class="hd">@drakefjustin · Ethereum Foundation</div></div><span class="plat">X</span></div>
           <blockquote>“After years of quiet R&amp;D, EF management has officially declared PQ security a top strategic priority… It’s now 2026, timelines are accelerating. Time to go full PQ.”</blockquote>
-          <div class="ft"><span>Jan 23, 2026</span><span>View post ↗</span></div>
-        </a>
+          <div class="xembed"></div>
+          <div class="ft"><span>Jan 23, 2026</span><a href="https://x.com/drakefjustin/status/2014791629408784816" target="_blank" rel="noopener">View on X ↗</a></div>
+        </div>
         <a class="voice" href="https://cointelegraph.com/news/why-vitalik-believes-quantum-computing-could-break-ethereum-s-cryptography-sooner-than-expected" target="_blank" rel="noopener">
           <div class="who"><span class="mono-av" style="background:#B39DFF">VB</span><div><div class="nm">Vitalik Buterin</div><div class="hd">Ethereum co-founder · Devconnect</div></div><span class="plat">Talk</span></div>
           <blockquote>Warned that elliptic curve cryptography “could break before the next US presidential election in 2028,” citing forecasts that put the chance of such machines before 2030 at about 20%.</blockquote>
           <div class="ft"><span>Nov 2025 · as reported</span><span>Read the report ↗</span></div>
         </a>
-        <a class="voice" href="https://x.com/nic_carter/status/2036926418399965529" target="_blank" rel="noopener">
+        <div class="voice xpost" data-tweet="2036926418399965529">
           <div class="who"><span class="mono-av" style="background:#3DDC97">NC</span><div><div class="nm">Nic Carter</div><div class="hd">@nic_carter · Castle Island Ventures</div></div><span class="plat">X</span></div>
           <blockquote>“The only thing that matters is how quickly blockchain developers recognize that they need to bake in cryptographic mutability into their networks.”</blockquote>
-          <div class="ft"><span>Mar 25, 2026</span><span>View post ↗</span></div>
-        </a>
-        <a class="voice" href="https://x.com/cz_binance/status/2038957571667825124" target="_blank" rel="noopener">
+          <div class="xembed"></div>
+          <div class="ft"><span>Mar 25, 2026</span><a href="https://x.com/nic_carter/status/2036926418399965529" target="_blank" rel="noopener">View on X ↗</a></div>
+        </div>
+        <div class="voice xpost" data-tweet="2038957571667825124">
           <div class="who"><span class="mono-av" style="background:#F0B90B">CZ</span><div><div class="nm">Changpeng Zhao (CZ)</div><div class="hd">@cz_binance · Binance co-founder</div></div><span class="plat">X</span></div>
           <blockquote>“At a high level, all crypto has to do is upgrade. So, no need to panic.”</blockquote>
-          <div class="ft"><span>Mar 31, 2026</span><span>View post ↗</span></div>
-        </a>
+          <div class="xembed"></div>
+          <div class="ft"><span>Mar 31, 2026</span><a href="https://x.com/cz_binance/status/2038957571667825124" target="_blank" rel="noopener">View on X ↗</a></div>
+        </div>
         <a class="voice" href="https://cointelegraph.com/news/blackrock-flags-quantum-computing-as-risk-for-bitcoin-etfs" target="_blank" rel="noopener">
           <div class="who"><span class="mono-av" style="background:#E9ECF6">BR</span><div><div class="nm">BlackRock</div><div class="hd">iShares Bitcoin Trust (IBIT) filing</div></div><span class="plat">SEC filing</span></div>
           <blockquote>Warns that quantum computing advances could undermine “many cryptographic algorithms, including the cryptographic algorithms used for digital assets like bitcoin.”</blockquote>
@@ -684,7 +696,7 @@
     <div class="block two">
       <div class="hud"><h3>What we don't do</h3>
         <ul class="ticks no">
-          <li>No accounts, emails, cookies or tracking scripts.</li>
+          <li>No accounts, emails, cookies or tracking scripts of our own.</li>
           <li>No analytics, advertising or selling of data.</li>
           <li>No access to the words of vaults created on the website or in the extension.</li>
         </ul>
@@ -694,6 +706,7 @@
           <li>Public BNB Chain RPC endpoints, when the extension reads the chain directly.</li>
           <li>BlockRazor, which delivers signed actions privately to BNB Chain validators.</li>
           <li>Token logos are fetched by our server from the token's launch metadata or the Trust Wallet assets list, so your browser never contacts those sites.</li>
+          <li>X (Twitter): the home page shows a few public posts in X's embedded post viewer, so your browser loads them from X when you view that section, and X may set its own cookies. The App, where you use your words, loads nothing from X, and the embedded posts can't read this site.</li>
           <li>The Telegram bot is separate: if you import your words there, the bot stores them encrypted so it can trade for you, and /forget deletes them.</li>
         </ul>
       </div>
@@ -716,7 +729,7 @@
         </ul>
       </div>
     </div>
-    <p class="muted" style="margin-top:20px">If this policy changes, the new version is posted here with a new date. Questions: <a href="mailto:postmaster@qvault.finance">postmaster@qvault.finance</a>. Last updated December 10, 2026.</p>
+    <p class="muted" style="margin-top:20px">If this policy changes, the new version is posted here with a new date. Questions: <a href="mailto:postmaster@qvault.finance">postmaster@qvault.finance</a>. Last updated December 11, 2026.</p>
   </section>
 
   <!-- ═══ HOW ═══ -->
@@ -881,7 +894,7 @@
     <div>Factory <code id="fFactory">–</code></div>
     <div>Vault code <code id="fImpl">–</code></div>
     <div>Relayer <code id="fRelayer">–</code></div>
-    <div>Quantum Vault (QVAULT) contracts are not audited yet. Use small amounts. <a href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener">Source code</a> · <a href="/privacy" data-link>Privacy</a></div>
+    <div>Quantum Vault (QVAULT) contracts are not audited yet. Use small amounts. <a href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener">Source code</a> · <a href="https://x.com/qvaultfinance" target="_blank" rel="noopener">X @qvaultfinance</a> · <a href="/privacy" data-link>Privacy</a></div>
   </footer>
 </div>
 
@@ -1488,6 +1501,38 @@ refresh().then(route).then(loadVaultBalances);
 setInterval(refresh, 8000);
 setInterval(() => { if (V && document.visibilityState === "visible") loadVaultBalances(); }, 30000);
 setInterval(() => { const p = PAGES[location.pathname]; if (p === "stats" || p === "home") loadStats(); }, 30000);
+</script>
+
+<script>
+/* Home: show the real X post inside each X card. The post loads in X's own embed frame (cross-origin and sandboxed,
+   so it can't read this page). The quote stays as the fallback until the frame reports that the post rendered. */
+(() => {
+  const box = document.querySelector(".voices"); if (!box) return;
+  let started = false;
+  const start = () => {
+    if (started) return; started = true;
+    for (const card of box.querySelectorAll(".voice.xpost")) {
+      const f = document.createElement("iframe");
+      f.src = "https://platform.twitter.com/embed/Tweet.html?id=" + card.dataset.tweet + "&theme=dark&dnt=true&hideThread=true&lang=en";
+      f.title = "Post on X"; f.loading = "eager"; f.referrerPolicy = "strict-origin-when-cross-origin";
+      f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+      f.style.height = "200px"; card._f = f; card.querySelector(".xembed").appendChild(f);
+    }
+  };
+  addEventListener("message", (e) => {
+    if (e.origin !== "https://platform.twitter.com") return;
+    let d = e.data; if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
+    const m = d && d["twttr.embed"]; if (!m || m.method !== "twttr.private.resize") return;
+    const h = Math.ceil((m.params && m.params[0] && m.params[0].height) || 0); if (h < 80) return;
+    for (const card of box.querySelectorAll(".voice.xpost")) {
+      const f = card._f; if (!f || f.contentWindow !== e.source) continue;
+      card.classList.add("live");
+      f.style.height = h + "px";
+    }
+  });
+  const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { start(); io.disconnect(); } }, { rootMargin: "600px 0px" });
+  io.observe(box);
+})();
 </script>
 </body>
 </html>

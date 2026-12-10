@@ -29,6 +29,13 @@ const titlebar = (title, back) => `<div class="titlebar"><button class="icon-btn
 app.addEventListener("click", (e) => { const b = e.target.closest("[data-back]"); if (b) screens[b.dataset.back](); });
 
 let STATE = null, OV = null, FEES = null;
+const adding = () => !!STATE?.hasVault;   // a vault is already here: Create / Restore add one more
+const firstBack = () => (adding() ? "accounts" : "welcome");
+/** a small colored disc per vault address (like an account avatar) */
+const avatar = (addr, cls = "av") => {
+    const h = parseInt(String(addr).slice(2, 8), 16) || 0;
+    return `<span class="${cls}" style="background:linear-gradient(135deg,hsl(${h % 360} 70% 58%),hsl(${(h >> 9) % 360} 65% 42%))"></span>`;
+};
 
 /* ── screens ── */
 const screens = {
@@ -70,7 +77,7 @@ const screens = {
 
     words(words, password) {
         const ws = words.split(" ");
-        view(`${titlebar("Your 24 words", "welcome")}
+        view(`${titlebar("Your 24 words", firstBack())}
           <div class="pad stack grow">
             <div class="note warn">Write these words on paper, in order. They are the only way to restore this vault. We never see them and can't recover them. They work only in Quantum Vault: don't import them into MetaMask.</div>
             <ol class="words">${ws.map((w) => `<li>${esc(w)}</li>`).join("")}</ol>
@@ -84,7 +91,7 @@ const screens = {
     check(ws, password) {
         const pick = []; while (pick.length < 3) { const i = Math.floor(Math.random() * 24); if (!pick.includes(i)) pick.push(i); }
         pick.sort((a, b) => a - b);
-        view(`${titlebar("Check your words", "welcome")}
+        view(`${titlebar("Check your words", firstBack())}
           <div class="pad stack grow">
             <div class="muted">Type words ${pick.map((i) => `#${i + 1}`).join(", ")} from your paper.</div>
             ${pick.map((i, k) => `<input id="c${k}" placeholder="Word #${i + 1}" autocomplete="off" autocapitalize="none" spellcheck="false">`).join("")}
@@ -95,28 +102,34 @@ const screens = {
         $("#go").onclick = async () => {
             if (pick.some((i, k) => $(`#c${k}`).value.trim().toLowerCase() !== ws[i])) return toast("Those words don't match your paper.");
             screens.working("Creating your vault", "Building 1,024 one-time keys on this device, then deploying your vault on BNB Chain.");
-            try { await bg("createConfirm", { password }); toast("Vault created"); screens.home(); }
+            try { await bg("createConfirm", { password }); STATE = await bg("state"); toast(`${STATE.name} created`); screens.home(); }
             catch (e) { toast(e.message, 6000); screens.check(ws, password); }
         };
     },
 
     importWords() {
-        view(`${titlebar("Restore a vault", "welcome")}
+        const add = adding() && !STATE.locked;
+        view(`${titlebar(add ? "Import a vault" : "Restore a vault", firstBack())}
           <div class="pad stack grow">
             <textarea id="w" rows="4" placeholder="Your 24 words, separated by spaces" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea>
-            <input type="password" id="p1" placeholder="New password (8+ characters)" autocomplete="new-password">
+            ${add ? `<div class="muted">It joins your other vaults and uses the same password.</div>` : `<input type="password" id="p1" placeholder="New password (8+ characters)" autocomplete="new-password">
             <input type="password" id="p2" placeholder="Confirm password" autocomplete="new-password">
             <div class="muted">The words are encrypted with this password and stay on this device.</div>
+            ${STATE?.locked && STATE?.vaults?.length > 1 ? `<div class="note warn">This resets Quantum Vault on this device: your other ${STATE.vaults.length - 1} vault(s) are removed from it (their funds stay on BNB Chain). Add them again later with their 24 words.</div>` : ""}`}
           </div>
-          <div class="foot"><button class="primary" id="go" data-u="full">Restore</button></div>`);
+          <div class="foot"><button class="primary" id="go" data-u="full">${add ? "Import" : "Restore"}</button></div>`);
         $("#w").focus();
         $("#go").onclick = async () => {
-            const words = $("#w").value, a = $("#p1").value, b = $("#p2").value;
+            const words = $("#w").value;
             if (words.trim().split(/\s+/).length !== 24) return toast("Enter all 24 words.");
-            if (a.length < 8) return toast("Use at least 8 characters.");
-            if (a !== b) return toast("The passwords don't match.");
-            screens.working("Restoring your vault", "Rebuilding your keys on this device. This takes a few seconds.");
-            try { await bg("import", { words, password: a }); toast("Vault restored"); screens.home(); }
+            let a = null;
+            if (!add) {
+                a = $("#p1").value; const b = $("#p2").value;
+                if (a.length < 8) return toast("Use at least 8 characters.");
+                if (a !== b) return toast("The passwords don't match.");
+            }
+            screens.working(add ? "Importing your vault" : "Restoring your vault", "Rebuilding your keys on this device. This takes a few seconds.");
+            try { await bg("import", { words, password: a, reset: !add && !!STATE?.hasVault }); STATE = await bg("state"); toast(`${STATE.name} ${add ? "imported" : "restored"}`); screens.home(); }
             catch (e) { toast(e.message, 6000); screens.importWords(); }
         };
     },
@@ -143,12 +156,12 @@ const screens = {
 
     async home(tab = "tokens") {
         // refresh: right after Create or Restore, STATE still holds the empty pre-vault state
-        if (!STATE?.vault) STATE = await bg("state");
+        STATE = await bg("state");
         view(`<div class="top"><svg class="mark"><use href="#atom"/></svg>
-            <button class="acct" id="acct" title="Copy vault address">${esc(short(STATE.vault))} <svg width="13" height="13"><use href="#i-copy"/></svg></button>
+            <button class="acct" id="acct" title="Switch vault">${avatar(STATE.vault, "av sm")}<span class="an">${esc(STATE.name)}</span><span class="caret">▾</span></button>
             <span class="net">${bnbIcon("")}BNB Chain</span>
             <button class="icon-btn" id="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button></div>
-          <div class="hero"><div class="total" id="total">…</div><div class="sub" id="sub"></div></div>
+          <div class="hero"><button class="addr" id="addr" title="Copy vault address">${esc(short(STATE.vault))} <svg width="12" height="12"><use href="#i-copy"/></svg></button><div class="total" id="total">…</div><div class="sub" id="sub"></div></div>
           <div class="actions">
             <button class="act" id="send"><span class="circle"><svg><use href="#i-send"/></svg></span>Send</button>
             <button class="act" id="recv"><span class="circle"><svg><use href="#i-recv"/></svg></span>Receive</button>
@@ -157,7 +170,8 @@ const screens = {
           <div class="keys" id="keys"><svg><use href="#i-shield"/></svg><span>Reading your one-time keys…</span></div>
           <div class="tabs"><button class="tab ${tab === "tokens" ? "on" : ""}" data-tab="tokens">Tokens</button><button class="tab ${tab === "activity" ? "on" : ""}" data-tab="activity">Activity</button></div>
           <div class="list grow" id="list"><div class="empty">Loading…</div></div>`);
-        $("#acct").onclick = () => copy(STATE.vault, "Vault address");
+        $("#acct").onclick = () => screens.accounts();
+        $("#addr").onclick = () => copy(STATE.vault, "Vault address");
         $("#settings").onclick = () => screens.settings();
         $("#send").onclick = () => screens.send();
         $("#recv").onclick = () => screens.receive();
@@ -185,6 +199,41 @@ const screens = {
                 ${scan(a.hash) ? `<a href="${scan(a.hash)}" target="_blank" rel="noopener" class="small">BscScan</a>` : ""}</div>`).join("")
               : `<div class="empty">Your sends appear here, each with a BscScan link.</div>`;
         }
+    },
+
+    /* ── vault switcher: every vault on this device, MetaMask style ── */
+    async accounts() {
+        STATE = await bg("state");
+        const n = STATE.vaults.length, full = n >= STATE.max;
+        view(`${titlebar("Your vaults", "home")}
+          <div class="list grow" id="vl">${STATE.vaults.map((v) => `<div class="item vrow${v.vault.toLowerCase() === STATE.vault.toLowerCase() ? " on" : ""}">
+              <button class="vpick" data-v="${esc(v.vault)}">${avatar(v.vault)}<div class="meta"><div class="name">${esc(v.name)}</div><div class="small">${esc(short(v.vault))}</div></div>
+              <div class="right" data-bal="${esc(v.vault.toLowerCase())}">…<div class="small">BNB</div></div></button>
+              <button class="icon-btn edit" data-ren="${esc(v.vault)}" aria-label="Rename">✎</button></div>`).join("")}</div>
+          <div class="foot stack"><div class="muted center">${n} of ${STATE.max} vaults</div>
+            <button class="primary" id="add"${full ? " disabled" : ""}>${full ? "10 vaults: remove one to add more" : "+ Add vault"}</button></div>`);
+        app.querySelectorAll("[data-v]").forEach((b) => (b.onclick = async () => {
+            if (b.dataset.v.toLowerCase() === STATE.vault.toLowerCase()) return screens.home();
+            try { await bg("switchVault", { vault: b.dataset.v }); STATE = await bg("state"); toast(`Switched to ${STATE.name}`); screens.home(); } catch (e) { toast(e.message); }
+        }));
+        app.querySelectorAll("[data-ren]").forEach((b) => (b.onclick = () => screens.rename(b.dataset.ren)));
+        $("#add").onclick = () => screens.addVault();
+        bg("vaultBalances").then((m) => { for (const [a, w] of Object.entries(m)) { const el = app.querySelector(`[data-bal="${a}"]`); if (el) el.innerHTML = `${esc(nf(fromWei(w, 18, 6), 4))}<div class="small">BNB</div>`; } }).catch(() => {});
+    },
+    rename(vault) {
+        const v = STATE.vaults.find((x) => x.vault.toLowerCase() === vault.toLowerCase());
+        view(`${titlebar("Rename vault", "accounts")}<div class="pad stack grow"><div class="muted">${esc(vault)}</div><input id="nm" maxlength="24" value="${esc(v?.name || "")}" autocomplete="off"></div>
+          <div class="foot"><button class="primary" id="go" data-u="full">Save</button></div>`);
+        $("#nm").focus(); $("#nm").select();
+        $("#go").onclick = async () => { try { await bg("renameVault", { vault, name: $("#nm").value }); screens.accounts(); } catch (e) { toast(e.message); } };
+    },
+    addVault() {
+        view(`${titlebar("Add a vault", "accounts")}
+          <div class="pad grow stack" data-u="c16"><svg class="logo"><use href="#atom"/></svg>
+            <div class="center stack" data-u="g6"><h2>One more vault</h2><div class="muted">Each vault has its own 24 words and address. They all open with your password, and you switch between them at the top.</div></div></div>
+          <div class="foot stack"><button class="primary" id="new">Create a new vault</button><button id="imp">Import with 24 words</button></div>`);
+        $("#new").onclick = async () => { try { const { words } = await bg("create"); screens.words(words, null); } catch (e) { toast(e.message); } };
+        $("#imp").onclick = () => screens.importWords();
     },
 
     async receive() {
@@ -308,7 +357,7 @@ const screens = {
         const s = await bg("sites");
         view(`${titlebar("Settings", "home")}
           <div class="pad stack grow">
-            <div class="facts"><div><span>Vault</span><b>${esc(STATE.vault)}</b></div></div>
+            <div class="facts"><div><span>${esc(STATE.name)}</span><b>${esc(STATE.vault)}</b></div></div>
             <label class="muted" for="al">Auto-lock after</label>
             <select id="al"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option></select>
             <div class="muted" data-u="mt6">Connected sites</div>
@@ -319,7 +368,7 @@ const screens = {
             <button id="lock"><svg width="15" height="15" class="ico"><use href="#i-lock"/></svg> Lock now</button>
             <button id="reveal">Show my 24 words</button>
             <button id="site">Open qvault.finance</button>
-            <button class="danger" id="remove">Remove vault from this device</button>
+            <button class="danger" id="remove">Remove ${esc(STATE.name)} from this device</button>
             <div class="muted center">Quantum Vault ${esc(chrome.runtime.getManifest().version)}</div>
           </div>`);
         $("#al").value = String(STATE.autoLock);
@@ -338,12 +387,16 @@ const screens = {
         app.querySelectorAll("[data-dis]").forEach((b) => (b.onclick = async () => { await bg("disconnect", { origin: b.dataset.dis }); screens.settings(); }));
         $("#lock").onclick = async () => { await bg("lock"); screens.unlock(); };
         $("#site").onclick = () => chrome.tabs.create({ url: "https://qvault.finance" });
-        $("#reveal").onclick = () => screens.askPassword("Show your 24 words", "Make sure nobody can see your screen.", async (password) => {
+        $("#reveal").onclick = () => screens.askPassword(`Show the 24 words of ${STATE.name}`, "Make sure nobody can see your screen.", async (password) => {
             const { words } = await bg("reveal", { password });
-            view(`${titlebar("Your 24 words", "settings")}<div class="pad stack"><div class="note warn">Anyone with these words controls your vault.</div><ol class="words">${words.split(" ").map((w) => `<li>${esc(w)}</li>`).join("")}</ol></div>`);
+            view(`${titlebar(`${STATE.name}: 24 words`, "settings")}<div class="pad stack"><div class="note warn">Anyone with these words controls your vault.</div><ol class="words">${words.split(" ").map((w) => `<li>${esc(w)}</li>`).join("")}</ol></div>`);
         });
-        $("#remove").onclick = () => screens.askPassword("Remove from this device", "The vault and its funds stay on BNB Chain. You'll need your 24 words to open it again. Move any BNB out of the gas wallet first: it is removed too.", async (password) => {
-            await bg("remove", { password }); STATE = await bg("state"); toast("Removed from this device"); screens.welcome();
+        const last = STATE.vaults.length <= 1;
+        $("#remove").onclick = () => screens.askPassword(`Remove ${STATE.name}`, last
+            ? "The vault and its funds stay on BNB Chain. You'll need your 24 words to open it again. Move any BNB out of the gas wallet first: it is removed too."
+            : "Only this vault is removed from this device. Its funds stay on BNB Chain, and your other vaults stay here. You'll need its 24 words to add it again.", async (password) => {
+            const r = await bg("removeVault", { vault: STATE.vault, password }); STATE = await bg("state"); toast("Removed from this device");
+            r.left ? screens.home() : screens.welcome();
         }, "Remove");
     },
 
@@ -364,7 +417,7 @@ const screens = {
             view(`<div class="pad stack grow" data-u="g14"><svg class="logo"><use href="#atom"/></svg>
                 <h2 class="center">Connect to ${esc(host)}?</h2>
                 <div class="origin">${esc(req.origin)}</div>
-                <div class="facts"><div><span>Vault</span><b>${esc(short(STATE.vault))}</b></div></div>
+                <div class="facts"><div><span>${esc(STATE.name || "Vault")}</span><b>${esc(short(STATE.vault))}</b></div></div>
                 <div class="note info">The site will see your vault address and balances. It can't move anything without asking you here first.</div></div>
               <div class="foot row"><button id="no">Reject</button><button class="primary" id="yes">Connect</button></div>`);
         } else {

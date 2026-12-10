@@ -1,0 +1,35 @@
+# Secrets and runtime data: never commit
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.db
+*.db-*
+*.sqlite*
+mainnet/*
+!mainnet/.env.example
+!mainnet/deploy-factory.mjs
+local/
+**/logos/
+bot/data/
+
+# Build output and dependencies
+node_modules/
+out/
+cache/
+broadcast/
+extension/dist/
+
+# Editor backups and logs
+*.bak-*
+*.bak
+*.log
+*.swp
+.DS_Store
+
+# Not part of the source release
+docs/
+brand/
+extension/store/
+deployments/*.old-*

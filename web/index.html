@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quantum Vault (QVAULT)</title>
+<meta name="description" content="Quantum Vault (QVAULT) is a quantum-resistant smart-contract wallet on BNB Chain. Your 24 words stay on your device, and every transfer is signed with a hash-based one-time key.">
+<meta property="og:title" content="Quantum Vault (QVAULT)">
+<meta property="og:description" content="A quantum-resistant smart-contract wallet on BNB Chain. Your keys stay with you.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0A0D18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A0D18'/%3E%3Cg fill='none' stroke-width='3.2'%3E%3Cellipse cx='32' cy='32' rx='25' ry='9' stroke='%23E3B565'/%3E%3Cellipse cx='32' cy='32' rx='25' ry='9' stroke='%23C77D4A' transform='rotate(60 32 32)'/%3E%3Cellipse cx='32' cy='32' rx='25' ry='9' stroke='%237FD6FF' transform='rotate(-60 32 32)'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%237FD6FF'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #0A0D18; --deck: #10142A; --deck2: #141A33; --rule: #232a4a; --rule2: #2e3760; --text: #E9ECF6; --dim: #858CA6;
+    --gold: #E3B565; --copper: #C77D4A; --qubit: #7FD6FF; --buy: #3DDC97; --sell: #FF6B6B; --warn: #F4C152;
+    --display: "Orbitron", "IBM Plex Sans", sans-serif; --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; background: var(--ink); color: var(--text); font: 15px/1.55 var(--sans); }
+  body {
+    min-height: 100vh; overflow-x: hidden;
+    background-image: linear-gradient(rgba(127,214,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(127,214,255,.035) 1px, transparent 1px);
+    background-size: 44px 44px; background-position: -1px -1px;
+  }
+  #wave { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: .45; }
+  .page { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; }
+  a { color: var(--qubit); }
+  :focus-visible { outline: 2px solid var(--qubit); outline-offset: 2px; }
+  .mono { font-family: var(--mono); }
+
+  /* ── top bar + nav ── */
+  .bar { display: flex; align-items: center; gap: 14px; padding: 16px 0 10px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 800 20px/1 var(--display); letter-spacing: 2px; color: var(--text); text-decoration: none; }
+  .brand svg { width: 32px; height: 32px; }
+  .brand-name { display: flex; flex-direction: column; gap: 4px; }
+  .brand-name small { font: 500 10.5px/1 var(--mono); letter-spacing: 1.2px; color: var(--dim); }
+  .orbit { transform-origin: 32px 32px; animation: orb 14s linear infinite; }
+  .orbit.o2 { animation-duration: 19s; animation-direction: reverse; }
+  .orbit.o3 { animation-duration: 24s; }
+  @keyframes orb { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .orbit { animation: none; } }
+  .net { font: 500 11.5px/1 var(--mono); padding: 6px 9px; border: 1px solid var(--rule2); color: var(--dim); }
+  .net.main { border-color: rgba(227,181,101,.55); color: var(--gold); }
+  .net.local { border-color: rgba(244,193,82,.55); color: var(--warn); }
+  .meta { margin-left: auto; display: flex; gap: 16px; color: var(--dim); font: 12.5px var(--mono); flex-wrap: wrap; }
+  .meta b { color: var(--text); font-weight: 500; }
+  .meta i { display: inline-block; width: 7px; height: 7px; background: var(--buy); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 8px var(--buy); }
+  nav.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs a { font: 600 12.5px/1 var(--display); letter-spacing: 1px; color: var(--dim); text-decoration: none; padding: 13px 14px 12px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  nav.tabs a:hover { color: var(--text); }
+  nav.tabs a.on { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* ── controls ── */
+  button, .btn { font: 600 12.5px/1 var(--display); letter-spacing: .8px; color: var(--text); background: var(--deck2); border: 1px solid var(--rule2); border-radius: 4px; padding: 13px 16px; cursor: pointer; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: border-color .15s, background .15s; }
+  button:hover, .btn:hover { border-color: #46528a; background: #1a2142; }
+  button:disabled { opacity: .45; cursor: progress; }
+  .gold { background: var(--gold); color: #171105; border-color: var(--gold); }
+  .gold:hover { background: #ecc47c; border-color: #ecc47c; }
+  .buy { background: rgba(61,220,151,.08); border-color: rgba(61,220,151,.45); color: #bff5dd; }
+  .sell { background: rgba(255,107,107,.08); border-color: rgba(255,107,107,.45); color: #ffd0d0; }
+  input { width: 100%; font: 14.5px var(--mono); color: var(--text); background: #0b0f20; border: 1px solid var(--rule2); border-radius: 4px; padding: 13px 14px; outline: none; }
+  input:focus { border-color: var(--qubit); box-shadow: 0 0 0 3px rgba(127,214,255,.12); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 auto; }
+
+  /* ── HUD panels: hairline frame + corner brackets ── */
+  .hud { position: relative; background: rgba(16,20,42,.88); border: 1px solid var(--rule); padding: 20px; backdrop-filter: blur(4px); }
+  .hud::before, .hud::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; }
+  .hud::before { top: -1px; left: -1px; border-top: 2px solid var(--gold); border-left: 2px solid var(--gold); }
+  .hud::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--gold); border-right: 2px solid var(--gold); }
+  .hud > h3 { margin: 0 0 14px; font: 600 13px/1 var(--mono); color: var(--dim); letter-spacing: .3px; display: flex; justify-content: space-between; gap: 10px; }
+  .hud > h3 span { color: var(--qubit); }
+  .muted { color: var(--dim); font-size: 13.5px; }
+  .h2 { font: 700 clamp(22px, 3vw, 32px)/1.2 var(--display); margin: 0 0 12px; letter-spacing: .4px; }
+  .lede { color: #c2c7da; max-width: 64ch; margin: 0 0 26px; font-size: 16px; }
+  section.view { display: none; padding-top: 18px; }
+  section.view.on { display: block; }
+  .block { margin-top: 60px; }
+
+  /* ── home ── */
+  .hero { display: grid; gap: 36px; align-items: center; padding: 30px 0 10px; }
+  .hero > *, .top > *, .mid > *, .two > * { min-width: 0; }   /* grid items may shrink below their content (the key canvas) */
+  #demoLattice, #lattice { max-width: 100%; }
+  @media (min-width: 960px) { .hero { grid-template-columns: 1.05fr .95fr; padding: 48px 0 20px; } }
+  .hero h1 { font: 800 clamp(30px, 4.6vw, 54px)/1.12 var(--display); margin: 0 0 22px; letter-spacing: .5px; max-width: 14ch; text-shadow: 0 0 28px rgba(127,214,255,.18); }
+  .hero p { color: #c2c7da; font-size: 17px; max-width: 52ch; margin: 0 0 26px; }
+  .hero .row { max-width: 460px; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-top: 40px; }
+  @media (min-width: 760px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  .kpis div { background: rgba(12,16,34,.95); padding: 18px 18px 16px; }
+  .kpis b { display: block; font: 700 24px/1.15 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+  .kpis span { font: 12.5px var(--mono); color: var(--dim); }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.cmp th { font: 600 13px var(--mono); color: var(--dim); font-weight: 500; }
+  table.cmp td:first-child { color: var(--dim); width: 28%; }
+  table.cmp td.q { color: var(--text); }
+  table.cmp td.bad { color: #ffb4b4; }
+  table.cmp td.good { color: #bff5dd; }
+  .scroll { overflow-x: auto; }
+  .features { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  @media (min-width: 760px) { .features { grid-template-columns: 1fr 1fr; } }
+  .features div { background: rgba(12,16,34,.95); padding: 22px; }
+  .features b { display: block; font: 600 15px/1.35 var(--display); margin-bottom: 8px; letter-spacing: .5px; }
+  .features p { margin: 0; color: #c2c7da; font-size: 14.5px; }
+  .features svg { width: 26px; height: 26px; margin-bottom: 12px; }
+  .cta { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 60px; }
+  .cta b { font: 700 18px/1.3 var(--display); letter-spacing: .5px; }
+
+  /* ── app ── */
+  .banner { border: 1px solid rgba(244,193,82,.5); background: rgba(244,193,82,.07); color: #f6dc9c; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; display: none; }
+  .banner code { font: 13px var(--mono); color: var(--text); word-break: break-all; }
+  .onb { display: grid; gap: 24px; align-items: center; }
+  @media (min-width: 900px) { .onb { grid-template-columns: 1fr 1fr; } }
+  .top { display: grid; gap: 16px; }
+  @media (min-width: 960px) { .top { grid-template-columns: 1fr 1fr; } }
+  .vaultaddr { font: 13.5px var(--mono); color: var(--qubit); cursor: pointer; word-break: break-all; }
+  .balance { font: 700 40px/1 var(--display); margin: 18px 0 4px; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .balance small { font: 600 18px var(--display); color: var(--dim); margin-left: 8px; }
+  /* BNB amounts carry the BNB mark instead of the word */
+  .withbnb { display: inline-flex; align-items: center; gap: .32em; }
+  svg.bnb { width: .95em; height: .95em; flex: 0 0 auto; }
+  .balance.withbnb { display: flex; gap: 12px; }
+  .balance svg.bnb { width: 34px; height: 34px; }
+  .kpis b.withbnb { display: flex; }
+  .kpis b.withbnb span { font: inherit; color: inherit; letter-spacing: inherit; margin: 0; display: inline; }
+  .actions { margin-top: 20px; }
+  .warnline { margin-top: 14px; color: var(--warn); font-size: 13.5px; display: none; }
+  .lattice-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .lattice-cap b { font: 700 22px var(--display); color: var(--gold); }
+  .legend { display: flex; gap: 14px; font: 12px var(--mono); color: var(--dim); }
+  .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: 0; }
+  .mid { display: grid; gap: 16px; margin-top: 16px; }
+  @media (min-width: 960px) { .mid { grid-template-columns: 1.25fr .75fr; } }
+  .tok { display: none; margin-top: 16px; }
+  .tok.on { display: block; }
+  .tokhead { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .tokname { font: 700 21px/1.2 var(--display); letter-spacing: .4px; }
+  .route { font: 500 12px var(--mono); padding: 6px 9px; background: #171d3a; border: 1px solid var(--rule2); color: #cdd2e4; }
+  .tokca { font: 12.5px var(--mono); color: var(--dim); word-break: break-all; margin-top: 4px; }
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 16px 0; background: var(--rule); border: 1px solid var(--rule); }
+  .stats3 div { background: #0d1124; padding: 12px 14px; }
+  .stats3 span { display: block; font: 11.5px var(--mono); color: var(--dim); }
+  .stats3 b { font: 600 16px var(--display); font-variant-numeric: tabular-nums; }
+  .feed { font-size: 13.5px; max-height: 420px; overflow: auto; }
+  .feed .ev { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+  .feed .ok { color: var(--buy); } .feed .bad { color: var(--sell); }
+  .feed .t { color: var(--dim); font: 12px var(--mono); }
+  .empty { color: var(--dim); padding: 18px 0; }
+
+  /* ── how ── */
+  .seq { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  @media (min-width: 760px) { .seq { grid-template-columns: repeat(3, 1fr); } }
+  .seq div { background: rgba(12,16,34,.95); padding: 18px; }
+  .seq em { font: 600 12.5px var(--mono); color: var(--gold); font-style: normal; }
+  .seq b { display: block; font: 600 15px var(--display); margin: 8px 0 6px; letter-spacing: .5px; }
+  .seq p { margin: 0; color: #c2c7da; font-size: 14px; }
+  .play { display: grid; gap: 16px; }
+  @media (min-width: 960px) { .play { grid-template-columns: 1fr 1fr; } }
+  .bars { display: grid; grid-template-columns: repeat(67, 1fr); gap: 2px; height: 170px; align-items: end; margin: 14px 0 6px; }
+  .bars i { display: block; background: var(--gold); min-height: 2px; transition: height .35s cubic-bezier(.2,.8,.2,1); }
+  .bars i.ck { background: var(--copper); }
+  .digest { font: 12.5px var(--mono); color: var(--qubit); word-break: break-all; }
+  table.chains { width: 100%; border-collapse: collapse; font: 12.5px var(--mono); }
+  table.chains td, table.chains th { padding: 8px 6px; border-bottom: 1px solid var(--rule); text-align: left; }
+  table.chains th { color: var(--dim); font-weight: 500; }
+  .tree { width: 100%; height: auto; display: block; }
+
+  /* ── security / stats / docs ── */
+  .two { display: grid; gap: 16px; }
+  @media (min-width: 860px) { .two { grid-template-columns: 1fr 1fr; } }
+  ul.ticks { list-style: none; margin: 0; padding: 0; }
+  ul.ticks li { padding: 10px 0 10px 26px; border-bottom: 1px solid var(--rule); position: relative; color: #c9cee0; font-size: 14.5px; }
+  ul.ticks li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 10px; height: 10px; }
+  ul.ticks.yes li::before { background: var(--buy); }
+  ul.ticks.no li::before { background: transparent; border: 2px solid var(--sell); }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0; margin: 0; }
+  dl.facts dt, dl.facts dd { padding: 11px 0; border-bottom: 1px solid var(--rule); margin: 0; }
+  dl.facts dt { color: var(--dim); font: 13px var(--mono); padding-right: 22px; }
+  dl.facts dd { font-size: 14.5px; overflow-wrap: break-word; }
+  dl.facts code { font: 13px var(--mono); word-break: break-all; }
+  table.act { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.act td, table.act th { padding: 11px 8px; border-bottom: 1px solid var(--rule); text-align: left; }
+  table.act th { font: 500 12.5px var(--mono); color: var(--dim); }
+  .kind { font: 600 12px var(--mono); padding: 4px 7px; border: 1px solid var(--rule2); }
+  .kind.executed { color: #bff5dd; border-color: rgba(61,220,151,.45); }
+  .kind.created { color: var(--gold); border-color: rgba(227,181,101,.5); }
+  .kind.failed, .kind.expired { color: #ffd0d0; border-color: rgba(255,107,107,.45); }
+  .kind.rotated { color: var(--qubit); border-color: rgba(127,214,255,.45); }
+  .docs { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .docs { grid-template-columns: 1fr 1fr; } }
+  .docs .hud h4 { margin: 0 0 12px; font: 600 16px var(--display); letter-spacing: .5px; }
+  .docs .hud div { color: #c2c7da; font-size: 14.5px; line-height: 1.65; }
+  .docs .hud p { margin: 0 0 10px; }
+  .docs .hud b { color: var(--text); }
+  details { border-bottom: 1px solid var(--rule); padding: 14px 0; }
+  details summary { cursor: pointer; font: 600 14px/1.4 var(--display); letter-spacing: .4px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  details summary::after { content: "+"; font-family: var(--mono); color: var(--gold); }
+  details[open] summary::after { content: "–"; }
+  details p { color: #c2c7da; margin: 10px 0 0; max-width: 72ch; }
+
+  footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--rule); display: grid; gap: 8px; color: var(--dim); font-size: 13px; }
+  footer code { font: 12px var(--mono); color: #c2c7da; word-break: break-all; }
+
+  /* ── overlays ── */
+  .signing { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(5,7,14,.8); padding: 20px; }
+  .signing.on { display: flex; }
+  .signbox { width: min(640px, 100%); }
+  .signbox h4 { margin: 0 0 8px; font: 700 18px var(--display); letter-spacing: .5px; }
+  #chains { width: 100%; height: 190px; display: block; margin: 16px 0 10px; }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; }
+  .steps span { font: 12px var(--mono); padding: 6px 9px; border: 1px solid var(--rule2); color: var(--dim); }
+  .steps span.done { border-color: rgba(61,220,151,.5); color: #bff5dd; }
+  .steps span.now { border-color: var(--gold); color: var(--gold); }
+  .modal { position: fixed; inset: 0; background: rgba(5,7,14,.78); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 40; }
+  .modal.on { display: flex; }
+  .modal .hud { width: min(540px, 100%); display: grid; gap: 12px; }
+  .modal h4 { margin: 0; font: 700 17px var(--display); letter-spacing: .5px; }
+  .words { font: 14.5px/2 var(--mono); background: #0b0f20; border: 1px dashed rgba(227,181,101,.55); padding: 14px; word-spacing: 6px; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #141a33; border: 1px solid var(--rule2); padding: 12px 16px; font-size: 14px; display: none; z-index: 50; max-width: calc(100% - 32px); }
+  .toast.on { display: block; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.2); border-top-color: var(--gold); border-radius: 50%; animation: s .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } html { scroll-behavior: auto; } .bars i { transition: none; } }
+  .slip { display: flex; align-items: center; gap: 6px; margin-top: 14px; flex-wrap: wrap; font: 12.5px var(--mono); color: var(--dim); }
+  .slip span { margin-right: 4px; }
+  .slip button { flex: 0 0 auto; padding: 5px 10px; font: 12.5px var(--mono); background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 4px; cursor: pointer; opacity: .75; }
+  .slip button[aria-pressed="true"] { opacity: 1; color: var(--gold); }
+  .slip button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .wgrid { list-style: none; counter-reset: w; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 4px; padding: 0; }
+  .wgrid li { counter-increment: w; font: 14px var(--mono); color: var(--text); background: var(--deck2); border: 1px solid var(--rule); border-radius: 4px; padding: 7px 8px; overflow-wrap: anywhere; }
+  .wgrid li::before { content: counter(w); display: inline-block; min-width: 1.6em; color: var(--dim); font-size: 11.5px; }
+  @media (max-width: 420px) { .wgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .selectall { user-select: all; -webkit-user-select: all; }
+  .codein { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--rule); max-width: 520px; }
+  .codein label { display: block; color: var(--text); margin-bottom: 10px; line-height: 1.5; }
+  .codein input { text-transform: uppercase; font-family: var(--mono); letter-spacing: 1px; }
+  .bigcode { font: 600 28px/1.2 var(--mono); letter-spacing: 3px; color: var(--gold); text-align: center; padding: 18px 10px; margin: 12px 0; border: 1px dashed rgba(227,181,101,.55); border-radius: 4px; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+  .linkish { background: none; border: 0; padding: 0; min-height: 0; color: var(--qubit); font: inherit; letter-spacing: 0; text-decoration: underline; cursor: pointer; }
+  .mini { min-height: 32px; padding: 6px 10px; font-size: 11.5px; margin-left: auto; flex: 0 0 auto; }
+  #pos .ev { align-items: center; }
+  select, textarea { width: 100%; font: 14.5px var(--mono); color: var(--text); background: #0b0f20; border: 1px solid var(--rule2); border-radius: 4px; padding: 13px 14px; margin: 6px 0; box-sizing: border-box; outline: none; }
+  select:focus, textarea:focus { border-color: var(--qubit); box-shadow: 0 0 0 3px rgba(127,214,255,.12); }
+  textarea { resize: vertical; line-height: 1.5; }
+  .row.inline { flex-wrap: nowrap; }
+  .row.inline > input { flex: 1 1 auto; min-width: 0; }
+  .row.inline > button { flex: 0 0 auto; }
+  svg.bnb.tlogo { width: 28px; height: 28px; }
+  .amtwrap { position: relative; margin: 6px 0; }
+  .amtwrap input { margin: 0; padding-right: 14px; }
+  .quick { display: flex; gap: 6px; margin-top: 6px; max-height: 0; opacity: 0; overflow: hidden; transition: max-height .15s, opacity .15s; }
+  .amtwrap:hover .quick, .amtwrap:focus-within .quick { max-height: 44px; opacity: 1; }
+  @media (hover: none) { .quick { max-height: 44px; opacity: 1; } }   /* touch screens: always visible */
+  .quick button { flex: 1 1 0; min-height: 34px; padding: 6px 4px; font: 600 12px var(--mono); letter-spacing: 0; }
+  .quick button:hover { border-color: var(--gold); color: var(--gold); }
+  .assets { display: grid; gap: 6px; max-height: 236px; overflow-y: auto; margin: 4px 0 2px; }
+  .asset { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; justify-content: flex-start; text-align: left; font: 500 14px var(--sans); letter-spacing: 0; background: #0b0f20; }
+  .asset.on { border-color: var(--gold); background: rgba(227,181,101,.08); }
+  .asset .asym { font-weight: 600; }
+  .asset .abal { margin-left: auto; font: 13.5px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+  .tlogo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: var(--deck2); }
+  svg.tlogo { border-radius: 0; background: none; }
+  .tlogo.ph { display: inline-flex; align-items: center; justify-content: center; font: 700 12px var(--display); color: var(--dim); border: 1px solid var(--rule2); }
+  .avail { border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px; margin: 10px 0 6px; font-size: 13.5px; display: grid; gap: 6px; }
+  .avail > div { display: flex; justify-content: space-between; gap: 12px; }
+  .avail span { color: var(--dim); }
+  .avail b { font: 500 13.5px var(--mono); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+  .avail .maxline b { color: var(--gold); }
+  .avail .warn { color: var(--warn); display: block; }
+  #pos .ev.hold { align-items: center; gap: 12px; }
+  .usd { color: var(--dim); font-weight: 400; }
+  .amtusd { position: absolute; right: 14px; top: 0; height: 48px; display: flex; align-items: center; font: 13px var(--mono); color: var(--dim); pointer-events: none; }
+  .toast a, .ev .t a { color: var(--qubit); }
+  .stores { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+  .store { display: inline-flex; flex-direction: column; gap: 3px; padding: 10px 14px; border: 1px solid var(--rule2); border-radius: 4px; font: 600 13px var(--display); letter-spacing: .4px; }
+  .store small { font: 11.5px var(--mono); color: var(--dim); letter-spacing: 0; }
+  .store.soon { opacity: .7; }
+  .shots { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .shots img { width: 220px; height: auto; border: 1px solid var(--rule2); border-radius: 12px; background: #0A0D18; }
+  .shots.wide img { width: 200px; }
+  ol.steps-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: #c9cee0; }
+  ol.steps-list code { font: 13px var(--mono); color: var(--qubit); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bnbmark" viewBox="0 0 126.61 126.61"><g fill="#F3BA2F"><path d="M38.73 53.2l24.59-24.58 24.6 24.6 14.3-14.31L63.32 0 24.42 38.9z"/><path d="M0 63.31l14.3-14.31 14.31 14.31-14.31 14.3z"/><path d="M38.73 73.41l24.59 24.59 24.6-24.6 14.31 14.29-38.9 38.91-38.91-38.88z"/><path d="M97.99 63.31l14.3-14.31 14.32 14.31-14.31 14.3z"/><path d="M77.83 63.3L63.32 48.78 48.81 63.29l14.51 14.5z"/></g></symbol></svg>
+<canvas id="wave" aria-hidden="true"></canvas>
+<div class="page">
+  <div class="bar">
+    <a class="brand" href="/" data-link>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-width="2.4"><ellipse class="orbit" cx="32" cy="32" rx="27" ry="10" stroke="#E3B565"/><ellipse class="orbit o2" cx="32" cy="32" rx="27" ry="10" stroke="#C77D4A" transform="rotate(60 32 32)"/><ellipse class="orbit o3" cx="32" cy="32" rx="27" ry="10" stroke="#7FD6FF" transform="rotate(-60 32 32)"/></g><circle cx="32" cy="32" r="5.5" fill="#7FD6FF"/></svg>
+      <span class="brand-name">QVAULT<small>Quantum Vault</small></span>
+    </a>
+    <span class="net" id="net">connecting</span>
+    <div class="meta"><span><i></i>block <b id="blk">…</b></span><span class="withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><b id="px">…</b></span></div>
+  </div>
+  <nav class="tabs" aria-label="Pages">
+    <a href="/" data-link data-page="home">Home</a>
+    <a href="/app" data-link data-page="app">App</a>
+    <a href="/extension" data-link data-page="extension">Extension</a>
+    <a href="/how" data-link data-page="how">How it works</a>
+    <a href="/security" data-link data-page="security">Security</a>
+    <a href="/stats" data-link data-page="stats">Stats</a>
+    <a href="/docs" data-link data-page="docs">Docs</a>
+  </nav>
+
+  <!-- ═══ HOME ═══ -->
+  <section class="view" data-view="home">
+    <div class="hero">
+      <div>
+        <h1>A wallet a quantum computer can't sign for</h1>
+        <p><b>Quantum Vault (QVAULT)</b> is a smart-contract wallet on BNB Chain. It moves funds only when it sees a hash-based one-time signature, and your 24 words never leave your device.</p>
+        <div class="row"><a class="btn gold" href="/app" data-link>Create a vault</a><a class="btn" href="/how" data-link>How signing works</a></div>
+      </div>
+      <div class="hud">
+        <h3>1,024 one-time keys <span>Demo</span></h3>
+        <canvas id="demoLattice" style="display:block;margin:0 auto"></canvas>
+        <div class="muted" style="margin-top:12px">Each square is one signing key. A key signs once and is then retired. The highlighted path shows how its signature is checked against the single root stored in the vault.</div>
+      </div>
+    </div>
+    <div class="kpis">
+      <div><b id="kVaults">–</b><span>vaults created</span></div>
+      <div><b id="kTrades">–</b><span>actions signed</span></div>
+      <div><b id="kKeys">–</b><span>keys burned</span></div>
+      <div><b class="withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><span id="kTvl">–</span></b><span>held in vaults <span class="usd" id="kTvlUsd"></span></span></div>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">Same chain, different lock</h2>
+      <p class="lede">A normal wallet and a QVault both hold BNB on BNB Chain. What changes is the signature that unlocks them.</p>
+      <div class="hud scroll" style="padding:0">
+        <table class="cmp">
+          <thead><tr><th></th><th>Normal wallet</th><th>QVault</th></tr></thead>
+          <tbody>
+            <tr><td>Signature</td><td>ECDSA (secp256k1)</td><td class="q">WOTS one-time signature (keccak256)</td></tr>
+            <tr><td>Against a large quantum computer</td><td class="bad">Shor's algorithm can recover the private key from the public key</td><td class="good">Hash-based, so Shor's algorithm doesn't apply</td></tr>
+            <tr><td>Public key</td><td>Visible on-chain after your first transaction</td><td class="q">Each key is used once, then retired</td></tr>
+            <tr><td>Who submits the transaction</td><td>You do, from the same key</td><td class="good">A relayer can submit it, but only exactly as you signed it</td></tr>
+            <tr><td>Backup</td><td>Seed phrase</td><td class="q">24 words restore the same vault address</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">What a vault can do</h2>
+      <p class="lede">It works like any BNB Chain address for receiving, and every outgoing transfer is signed with a one-time key.</p>
+      <div class="features">
+        <div><svg viewBox="0 0 26 26" fill="none" stroke="#3DDC97" stroke-width="2"><path d="M13 4v14"/><path d="M7 12l6 6 6-6"/><path d="M4 22h18"/></svg><b>Receive</b><p>BNB, any BEP-20 token and NFTs, from any wallet or exchange. When withdrawing from an exchange, choose BNB Smart Chain (BEP-20) as the network.</p></div>
+        <div><svg viewBox="0 0 26 26" fill="none" stroke="#E3B565" stroke-width="2"><path d="M13 22V8"/><path d="M7 14l6-6 6 6"/><path d="M4 4h18"/></svg><b>Send</b><p>BNB or tokens, from the App. You sign in your browser with your 24 words. Our relayer pays the gas and the vault repays it, about $0.02 per send.</p></div>
+        <div><svg viewBox="0 0 26 26" fill="none" stroke="#7FD6FF" stroke-width="2"><path d="M3 19l6-6 4 4 9-10"/><path d="M16 7h6v6"/></svg><b>Trade</b><p>four.meme, Flap and PancakeSwap tokens, in our Telegram bot. You import the vault's words there yourself, and the bot keeps them encrypted so it can sign each trade.</p></div>
+        <div><svg viewBox="0 0 26 26" fill="none" stroke="#C77D4A" stroke-width="2"><path d="M21 13a8 8 0 11-2.3-5.7"/><path d="M21 4v5h-5"/></svg><b>Recover</b><p>Your 24 words rebuild every key and open the same vault address on any device. We never see them, so we can't recover them for you.</p></div>
+      </div>
+    </div>
+
+    <div class="block two">
+      <div>
+        <h2 class="h2">Your vault is a smart contract</h2>
+        <p class="lede">A regular wallet is an account controlled by one private key. A QVault is a smart contract deployed on BNB Chain for you. It has no private key of its own: it holds your funds and moves them only when it receives a valid one-time signature made from your 24 words.</p>
+        <p class="lede">That's why it appears as a contract on BscScan, and why wallets like MetaMask can't open it, even with the same words.</p>
+      </div>
+      <div class="hud">
+        <h3>If you import the 24 words into MetaMask</h3>
+        <ul class="ticks no">
+          <li>MetaMask accepts them, because they use the standard word list (BIP-39).</li>
+          <li>It creates a regular account from them, with a different address from your vault.</li>
+          <li>That account is empty. Your vault and its funds don't show up.</li>
+          <li>MetaMask can't move funds out of the vault: the vault only accepts one-time signatures, which MetaMask can't make.</li>
+          <li>Your words are now also stored in a browser extension, where a compromised computer could expose them.</li>
+          <li>Anything sent to that MetaMask address is protected by a regular key only, not by QVault.</li>
+        </ul>
+        <p class="muted" style="margin:14px 0 0">To see and use your vault, open it in the App with your 24 words or its address.</p>
+      </div>
+    </div>
+
+    <div class="block two">
+      <div>
+        <h2 class="h2">Before you deposit</h2>
+        <p class="lede">A few things that are different from a regular wallet.</p>
+      </div>
+      <div class="hud">
+        <ul class="ticks yes">
+          <li><b>BNB Smart Chain only.</b> The vault exists on BNB Chain. Funds sent to the same address on Ethereum or another network can't be recovered.</li>
+          <li><b>Keep a little BNB in the vault.</b> Every send pays a network fee of about 0.00005 BNB, including token sends.</li>
+          <li><b>Your 24 words are the only key.</b> Write them on paper and keep them offline.</li>
+          <li><b>Don't import the words into MetaMask.</b> It accepts them but opens a different, empty wallet, and your words end up in another app.</li>
+          <li><b>Not audited yet.</b> Keep amounts small for now.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">If something goes wrong</h2>
+      <p class="lede">What happens to a vault created on this site in each case.</p>
+      <div class="hud scroll" style="padding:0">
+        <table class="cmp">
+          <thead><tr><th>If this happens</th><th>Your vault</th></tr></thead>
+          <tbody>
+            <tr><td>Our servers are breached</td><td class="good">Safe. They hold none of the words for vaults created here.</td></tr>
+            <tr><td>Our relayer's key is stolen</td><td class="good">Safe. The relayer can only submit actions you signed, unchanged.</td></tr>
+            <tr><td>The wallet that deployed the contracts is compromised</td><td class="good">Safe. The contracts have no owner, no admin and no upgrade path.</td></tr>
+            <tr><td>QVault goes offline</td><td class="good">Still yours. A vault accepts a signed action from any sender, so it doesn't depend on our relayer.</td></tr>
+            <tr><td>A large quantum computer appears</td><td class="good">Safe. Hash-based signatures aren't broken by Shor's algorithm.</td></tr>
+            <tr><td>Someone gets your 24 words</td><td class="bad">At risk. Whoever has the words controls the vault.</td></tr>
+            <tr><td>You imported the words into the Telegram bot</td><td class="q">As safe as the bot's server. Send /forget to the bot to delete them.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cta hud">
+      <b>Create a vault in under a minute.</b>
+      <a class="btn gold" href="/app" data-link>Create a vault</a>
+    </div>
+  </section>
+
+  <!-- ═══ APP ═══ -->
+  <section class="view" data-view="app">
+    <div class="banner" id="relayerBanner"></div>
+    <div class="onb" id="onboard" style="display:none">
+      <div>
+        <h2 class="h2">Your vault, your words</h2>
+        <p class="lede">Your vault is a smart contract on BNB Chain, controlled by 24 words that are made in this browser and never leave it. We can't see them, store them or recover them. Our server only deploys the contract and passes your signed actions to the chain.</p>
+        <div class="row" style="max-width:520px"><button class="gold" id="btnCreate">Create vault</button><button id="btnImport">Open with 24 words</button></div>
+        <p class="muted" style="margin-top:14px"><button class="linkish" id="btnWatch">Open by vault address</button> to check balances. Sending always needs your words.</p>
+      </div>
+      <div class="hud"><h3>How it stays yours</h3>
+        <ul class="ticks yes">
+          <li>Words generated and used only in your browser</li>
+          <li>Every send is signed here with a one-time, quantum-resistant key</li>
+          <li>The server can't move your funds: it only relays what you signed</li>
+          <li>Want to trade from Telegram? Import your words in the bot yourself</li>
+        </ul>
+      </div>
+    </div>
+    <div id="dash" style="display:none">
+      <div class="top">
+        <div class="hud">
+          <h3>Vault <span id="vaultNet">Smart-contract wallet</span></h3>
+          <div class="vaultaddr" id="vaultAddr" title="Copy address"></div>
+          <div class="balance withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><span id="bal">0.0000</span></div>
+          <div class="muted nousd" id="balUsd"></div>
+          <div class="row actions">
+            <button class="gold" id="btnDeposit">Deposit</button>
+            <button id="btnSend">Send</button>
+            <button id="btnTg">Trade in Telegram</button>
+            <button id="btnFaucet" style="display:none">+1 test BNB</button>
+            <button id="btnClose">Close vault</button>
+          </div>
+          <div class="warnline" id="lowKeys" style="display:none"></div>
+        </div>
+        <div class="hud">
+          <h3>Signing keys <span>Set <b id="epoch">1</b></span></h3>
+          <canvas id="lattice" style="display:block;margin:0 auto"></canvas>
+          <div class="lattice-cap">
+            <div><b id="keysLeft">–</b> <span class="muted">of 1,023 left</span></div>
+            <div class="legend"><span><i style="background:#5b3a26"></i>used</span><span><i style="background:#7FD6FF"></i>next</span><span><i style="background:#232b56"></i>unused</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mid">
+        <div class="hud">
+          <h3>Holdings <span>four.meme and Flap tokens</span></h3>
+          <div class="feed" id="pos"><div class="empty">Tokens you hold in this vault appear here.</div></div>
+        </div>
+        <div class="hud">
+          <h3>Activity <span>This browser</span></h3>
+          <div class="feed" id="feed"><div class="empty">Your sends appear here, each with the key that signed it.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ═══ EXTENSION ═══ -->
+  <section class="view" data-view="extension">
+    <div class="two">
+      <div>
+        <h2 class="h2">Quantum Vault for your browser</h2>
+        <p class="lede">The same vault, with your 24 words encrypted on your device. Unlock with a password, send in a few clicks, connect to dApps, and keep access to your funds even if qvault.finance is offline.</p>
+        <div class="stores">
+          <span class="store soon">Chrome Web Store <small>in review</small></span>
+          <span class="store soon">Microsoft Edge Add-ons <small>coming soon</small></span>
+          <span class="store soon">Firefox Add-ons <small>in review</small></span>
+        </div>
+        <p class="muted">Until the store listings are live, install it by hand:</p>
+        <div class="row" style="max-width:560px"><a class="btn gold" href="/download/quantum-vault-chromium-0.1.1.zip">Download for Chrome, Edge, Brave, Opera</a><a class="btn" href="/download/quantum-vault-firefox-0.1.1.zip">Download for Firefox</a></div>
+      </div>
+      <div class="shots"><img src="/img/ext-home.png" alt="Quantum Vault extension: balance, send and receive" width="360" height="600"><img src="/img/ext-send.png" alt="Sending from the extension" width="360" height="600"></div>
+    </div>
+
+    <div class="block two">
+      <div class="hud"><h3>Install on Chrome, Edge, Brave or Opera</h3>
+        <ol class="steps-list">
+          <li>Download the file above and unzip it into a folder you'll keep.</li>
+          <li>Open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>, Brave: <code>brave://extensions</code>, Opera: <code>opera://extensions</code>).</li>
+          <li>Turn on <b>Developer mode</b>.</li>
+          <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+          <li>Click the puzzle icon in the toolbar and pin <b>Quantum Vault</b>.</li>
+        </ol>
+      </div>
+      <div class="hud"><h3>What it does</h3>
+        <ul class="ticks yes">
+          <li>Creates or restores a vault; the 24 words are encrypted with your password and never leave your device</li>
+          <li>Sends BNB and tokens with a quantum-resistant one-time key</li>
+          <li>Connects to dApps like any wallet, and asks you before every transaction</li>
+          <li>Rotates to a fresh set of keys by itself before they run out</li>
+          <li>If qvault.finance is offline, reads straight from BNB Chain and sends from your own small gas wallet</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="shots wide"><img src="/img/ext-welcome.png" alt="Welcome screen" width="360" height="600"><img src="/img/ext-home.png" alt="Home screen" width="360" height="600"><img src="/img/ext-send.png" alt="Send screen" width="360" height="600"><img src="/img/ext-connect.png" alt="A dApp asking to connect" width="360" height="600"></div>
+    </div>
+  </section>
+
+  <!-- ═══ PRIVACY ═══ -->
+  <section class="view" data-view="privacy">
+    <h2 class="h2">Privacy</h2>
+    <p class="lede">Quantum Vault (QVAULT) is built so that we hold as little about you as possible. This page covers the website and the browser extension.</p>
+    <div class="two">
+      <div class="hud"><h3>What stays on your device</h3>
+        <ul class="ticks yes">
+          <li>Your 24 words. On the website they exist only in your browser while you use them. In the extension they are encrypted with your password and stored locally.</li>
+          <li>Your password. It is never sent anywhere.</li>
+          <li>Your list of connected sites, settings and activity history (extension).</li>
+        </ul>
+      </div>
+      <div class="hud"><h3>What reaches our server</h3>
+        <ul class="ticks yes">
+          <li>Public data only: your vault address, its public key root and the signed actions you choose to send. All of it ends up on BNB Chain anyway.</li>
+          <li>Requests for balances, token details, logos and prices.</li>
+          <li>Your IP address, used only for rate limiting in memory. The web server keeps no access log.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block two">
+      <div class="hud"><h3>What we don't do</h3>
+        <ul class="ticks no">
+          <li>No accounts, emails, cookies or tracking scripts.</li>
+          <li>No analytics, advertising or selling of data.</li>
+          <li>No access to the words of vaults created on the website or in the extension.</li>
+        </ul>
+      </div>
+      <div class="hud"><h3>Third parties</h3>
+        <ul class="ticks yes">
+          <li>Public BNB Chain RPC endpoints, when the extension reads the chain directly.</li>
+          <li>BlockRazor, which delivers signed actions privately to BNB Chain validators.</li>
+          <li>Token logos are fetched by our server from the token's launch metadata or the Trust Wallet assets list, so your browser never contacts those sites.</li>
+          <li>The Telegram bot is separate: if you import your words there, the bot stores them encrypted so it can trade for you, and /forget deletes them.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block two">
+      <div class="hud"><h3>Extension permissions</h3>
+        <ul class="ticks yes">
+          <li><b>Storage</b> keeps your encrypted words, settings, connected sites and activity on your device. The unlocked key lives only in session storage and is cleared when the wallet locks.</li>
+          <li><b>Alarms</b> locks the wallet after the idle time you choose.</li>
+          <li><b>qvault.finance and public BNB Chain RPCs</b> are the only servers the extension talks to.</li>
+          <li><b>Websites</b> get a wallet provider so they can ask to connect. The extension reads nothing from pages, and every connection and transaction waits for your approval.</li>
+        </ul>
+      </div>
+      <div class="hud"><h3>Keeping and deleting data</h3>
+        <ul class="ticks yes">
+          <li>Rate-limit counters are held in memory and reset within an hour.</li>
+          <li>Signed actions are public on BNB Chain and can't be deleted from it, by us or anyone.</li>
+          <li>Removing the wallet in the extension's Settings erases everything it stored on your device.</li>
+          <li>QVault is not directed at children under 13.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:20px">If this policy changes, the new version is posted here with a new date. Questions: <a href="mailto:postmaster@qvault.finance">postmaster@qvault.finance</a>. Last updated December 10, 2026.</p>
+  </section>
+
+  <!-- ═══ HOW ═══ -->
+  <section class="view" data-view="how">
+    <h2 class="h2">How a trade is signed</h2>
+    <p class="lede">Every action a vault takes, from a send to a trade, goes through the same steps. Nothing moves unless the signature checks out on-chain.</p>
+    <div class="seq">
+      <div><em>Step 1</em><b>You choose</b><p>A send, a buy or a sell. The exact calls, amounts, deadline and gas limit are fixed into one action.</p></div>
+      <div><em>Step 2</em><b>One key signs</b><p>The next unused one-time key signs a hash of that action across 67 Winternitz chains. On this site, that happens in your browser.</p></div>
+      <div><em>Step 3</em><b>Dry run</b><p>The action is simulated first. If it would fail, it is never sent and the key stays unused.</p></div>
+      <div><em>Step 4</em><b>Private send</b><p>Our relayer submits it through BlockRazor, outside the public mempool, and pays the gas.</p></div>
+      <div><em>Step 5</em><b>On-chain check</b><p>The vault rebuilds the public key from the signature and checks that it belongs to its tree of keys.</p></div>
+      <div><em>Step 6</em><b>Done</b><p>The action runs, the key is retired, and the vault repays the relayer roughly the gas it spent.</p></div>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">Try the signature</h2>
+      <p class="lede">Type anything. The page hashes it with keccak256 and splits the hash into the 67 numbers a WOTS signature is made of: 64 for the message and 3 for a checksum that stops anyone from forging a different message from your signature.</p>
+      <div class="play">
+        <div class="hud">
+          <h3>Message</h3>
+          <input id="wMsg" value="buy 0.1 BNB of $QUBIT" aria-label="Message to sign">
+          <div class="muted" style="margin-top:14px">keccak256</div>
+          <div class="digest" id="wDigest">–</div>
+          <div class="bars" id="wBars" aria-hidden="true"></div>
+          <div class="legend"><span><i style="background:#E3B565"></i>message digits 0–15</span><span><i style="background:#C77D4A"></i>checksum</span></div>
+        </div>
+        <div class="hud">
+          <h3>What the numbers mean</h3>
+          <dl class="facts">
+            <dt>hashes to sign</dt><dd id="wSign">–</dd>
+            <dt>hashes to verify</dt><dd id="wVerify">–</dd>
+            <dt>checksum</dt><dd id="wCk">–</dd>
+          </dl>
+          <p class="muted">Each number says how many times its chain is hashed to sign. The verifier hashes the rest of the way (to 15) and must land on the public key. Three of the 67 chains, with a demo key:</p>
+          <div class="scroll"><table class="chains"><thead><tr><th>chain</th><th>digit</th><th>signature</th><th>public key</th></tr></thead><tbody id="wChains"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">One root for 1,024 keys</h2>
+      <p class="lede">The vault does not store your keys. It stores one 32-byte root: the 1,024 public keys hashed together in pairs, ten levels up. A signature comes with the ten sibling hashes on its path, so the vault can recompute the root and compare.</p>
+      <div class="hud">
+        <svg class="tree" viewBox="0 0 800 210" role="img" aria-label="Merkle tree: a leaf key, its sibling hashes, and the root">
+          <g font-family="JetBrains Mono" font-size="12" fill="#858CA6">
+            <text x="400" y="18" text-anchor="middle" fill="#E3B565">root (stored in the vault)</text>
+            <text x="12" y="203">key #5 signs</text>
+          </g>
+          <g stroke="#2e3760" stroke-width="1.5" fill="none">
+            <path d="M400 30 L200 80 M400 30 L600 80 M200 80 L100 130 M200 80 L300 130 M600 80 L500 130 M600 80 L700 130"/>
+            <path d="M100 130 L50 180 M100 130 L150 180 M300 130 L250 180 M300 130 L350 180 M500 130 L450 180 M500 130 L550 180 M700 130 L650 180 M700 130 L750 180"/>
+          </g>
+          <g stroke="#E3B565" stroke-width="2.5" fill="none"><path d="M400 30 L600 80 L500 130 L550 180"/></g>
+          <g>
+            <rect x="388" y="24" width="24" height="12" fill="#E3B565"/>
+            <rect x="188" y="74" width="24" height="12" fill="#7FD6FF"/><rect x="588" y="74" width="24" height="12" fill="#E3B565"/>
+            <rect x="88" y="124" width="24" height="12" fill="#232b56"/><rect x="288" y="124" width="24" height="12" fill="#232b56"/><rect x="488" y="124" width="24" height="12" fill="#E3B565"/><rect x="688" y="124" width="24" height="12" fill="#7FD6FF"/>
+            <g fill="#232b56"><rect x="38" y="174" width="24" height="12"/><rect x="138" y="174" width="24" height="12"/><rect x="238" y="174" width="24" height="12"/><rect x="338" y="174" width="24" height="12"/><rect x="638" y="174" width="24" height="12"/><rect x="738" y="174" width="24" height="12"/></g>
+            <rect x="438" y="174" width="24" height="12" fill="#7FD6FF"/><rect x="538" y="174" width="24" height="12" fill="#E3B565"/>
+          </g>
+          <g font-family="JetBrains Mono" font-size="11" fill="#7FD6FF"><text x="612" y="203" text-anchor="start">blue = sibling hashes sent with the signature</text></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ SECURITY ═══ -->
+  <section class="view" data-view="security">
+    <h2 class="h2">Security</h2>
+    <p class="lede">What QVault protects, what it doesn't, and what the contracts can and can't do.</p>
+    <div class="two">
+      <div class="hud"><h3>What's protected</h3>
+        <ul class="ticks yes">
+          <li>Moving funds needs a WOTS signature over keccak256, a hash-based scheme Shor's algorithm does not break.</li>
+          <li>A signature binds every field: targets, amounts, data, gas, fee, deadline. A relayer can't change any of it.</li>
+          <li>Each key signs once. Replaying a signature fails, and the next action needs the next key.</li>
+          <li>If an action fails or expires on-chain, its key is still retired, so a revealed key is never used again.</li>
+          <li>No owner, no admin, no upgrade path. Nobody can change a vault's rules.</li>
+          <li>Vaults created on this site keep their keys with you. The 24 words are generated and used in your browser and never reach our servers.</li>
+          <li>A vault accepts a signed action from any sender, so your funds don't depend on our relayer staying online.</li>
+          <li>The last key of a set can only rotate to a new set, so a vault can't lock itself out.</li>
+        </ul>
+      </div>
+      <div class="hud"><h3>What isn't</h3>
+        <ul class="ticks no">
+          <li>BNB Chain itself still runs on ECDSA. QVault protects who can move your funds, not the chain.</li>
+          <li>If you import your words into the Telegram bot to trade, the bot keeps them (encrypted) and that vault is as safe as the bot's server. /forget deletes them.</li>
+          <li>The words are typed in your browser, so a compromised device or a malicious browser extension could read them.</li>
+          <li>Bot trades have a 15% price limit. Within that limit, a fast-moving token can still fill below the quote.</li>
+          <li>The contracts are not audited yet. Keep amounts small until they are.</li>
+          <li>Anyone with your 24 words controls the vault.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block two">
+      <div class="hud"><h3>Contracts</h3>
+        <dl class="facts">
+          <dt>factory</dt><dd><code id="sFactory">–</code></dd>
+          <dt>vault code</dt><dd><code id="sImpl">–</code></dd>
+          <dt>vaults</dt><dd>EIP-1167 clones of the vault code, one per user, at a CREATE2 address set by your keys</dd>
+          <dt>signature</dt><dd>WOTS, w = 16, 67 chains, keccak256</dd>
+          <dt>key tree</dt><dd>Merkle tree, height 10, 1,024 leaves</dd>
+          <dt>create fee</dt><dd>0 BNB</dd>
+        </dl>
+      </div>
+      <div class="hud"><h3>Testing</h3>
+        <dl class="facts">
+          <dt>unit tests</dt><dd>13 passing: replay, tampering, foreign keys, batch rollback, expiry, rotation, last key, reentrancy, gas floor</dd>
+          <dt>fork tests</dt><dd>Buy and sell from a vault on a copy of BNB Chain: PancakeSwap, four.meme curve and migrated, Flap</dd>
+          <dt>browser signer</dt><dd>Key generation, signing and one-time key reuse protection checked in Chromium</dd>
+          <dt>audit</dt><dd>Not audited yet</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ STATS ═══ -->
+  <section class="view" data-view="stats">
+    <h2 class="h2">Network stats</h2>
+    <p class="lede">Read live from BNB Chain: every vault the factory created and every action they signed.</p>
+    <div class="kpis" style="margin-top:0">
+      <div><b id="sVaults">–</b><span>vaults created</span></div>
+      <div><b id="sTrades">–</b><span>actions run</span></div>
+      <div><b id="sKeys">–</b><span>keys burned</span></div>
+      <div><b class="withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><span id="sTvl">–</span></b><span>held in vaults <span class="usd" id="sTvlUsd"></span></span></div>
+    </div>
+    <div class="kpis" style="margin-top:16px">
+      <div><b id="sRot">–</b><span>key-set rotations</span></div>
+      <div><b id="sDep">–</b><span>deposits</span></div>
+      <div><b id="sHead">–</b><span>scanned to block</span></div>
+      <div><b id="sUpd">–</b><span>updated</span></div>
+    </div>
+    <div class="block hud scroll" style="padding:0">
+      <table class="act">
+        <thead><tr><th>event</th><th>vault</th><th>block</th><th>when</th></tr></thead>
+        <tbody id="sRecent"><tr><td colspan="4" class="muted" style="padding:18px 8px">No vault activity yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ DOCS ═══ -->
+  <section class="view" data-view="docs">
+    <h2 class="h2">Docs</h2>
+    <p class="lede">Everything you need to use QVault, in plain words.</p>
+    <div class="docs" id="docs"></div>
+    <div class="block">
+      <h2 class="h2">Questions</h2>
+      <details><summary>Do I need a quantum computer to use this?</summary><p>No. QVault runs on BNB Chain like any wallet. It uses a signature that stays secure if large quantum computers arrive.</p></details>
+      <details><summary>Can you see or recover my 24 words?</summary><p>No. For vaults created on this site, the words are generated and used only in your browser. We can't see them, reset them or recover them, so keep them safe.</p></details>
+      <details><summary>Which network does the vault use?</summary><p>BNB Smart Chain only. Send BNB and BEP-20 tokens on that network. Funds sent to the same address on another network can't be recovered.</p></details>
+      <details><summary>Can the vault receive any token?</summary><p>Yes. Any BEP-20 token and NFTs can be sent to it. You can send BNB and tokens out from the App.</p></details>
+      <details><summary>Why does the vault need a little BNB?</summary><p>Each send repays our relayer for its gas, about 0.00005 BNB, even when you send a token. Keeping 0.001 BNB in the vault covers many sends.</p></details>
+      <details><summary>Can I import the words into MetaMask?</summary><p>Please don't. MetaMask accepts them but opens a different, empty wallet, because a vault is a contract and not a regular account. Your words would also be stored in another app.</p></details>
+      <details><summary>How do I trade from the vault?</summary><p>In our Telegram bot. Tap Import vault and send your 24 words. The bot then keeps them, encrypted, so it can sign each trade. Send /forget to the bot to delete them. If you can, use a separate, smaller vault for trading.</p></details>
+      <details><summary>What happens when my keys run out?</summary><p>A vault has 1,023 one-time keys, so most people never get close. The bot rotates to a fresh set automatically when 8 are left. Rotation from this site is coming soon. The address and the 24 words stay the same.</p></details>
+      <details><summary>What if QVault shuts down?</summary><p>Your funds stay on BNB Chain in your vault. A vault accepts a signed action from any sender, so moving funds doesn't depend on our servers.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <div>Factory <code id="fFactory">–</code></div>
+    <div>Vault code <code id="fImpl">–</code></div>
+    <div>Relayer <code id="fRelayer">–</code></div>
+    <div>Quantum Vault (QVAULT) contracts are not audited yet. Use small amounts. <a href="/privacy" data-link>Privacy</a></div>
+  </footer>
+</div>
+
+<div class="signing" id="signing" role="dialog" aria-live="polite">
+  <div class="hud signbox">
+    <h4 id="signTitle">Signing</h4>
+    <div class="muted mono" id="signSub">one-time key #0</div>
+    <canvas id="chains"></canvas>
+    <div class="steps" id="steps"><span>sign</span><span>dry run</span><span>private send</span><span>on-chain check</span></div>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="hud" id="modalBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (x, d = 0) => Number(x).toLocaleString("en-US", { maximumFractionDigits: d });
+const api = async (path, body) => {
+  const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({ error: "The server sent an unreadable answer." }));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+};
+let S = null;
+const toastLink = (t, hash, ms = 9000) => {
+  const el = $("toast"); el.textContent = t;
+  const a = txLink(hash); if (a) el.insertAdjacentHTML("beforeend", ` ${a}`);
+  el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), ms);
+};
+const toast = (t, ms = 4200) => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), ms); };
+// Copy that works on plain http too (navigator.clipboard needs https): falls back to a hidden textarea + execCommand.
+async function copyText(text, label) {
+  let ok = false;
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; } } catch { /* fall back */ }
+  if (!ok) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    ($("modal").classList.contains("on") ? $("modalBody") : document.body).appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    ta.remove();
+  }
+  toast(ok ? `${label} copied` : "Your browser blocked copying. Press and hold the text to copy it.");
+  return ok;
+}
+// the 24 words as a numbered grid, plus a copy button
+const wordsBlock = (words) => `<ol class="wgrid">${String(words).trim().split(/\s+/).map((w) => `<li>${esc(w)}</li>`).join("")}</ol>
+  <div class="row"><button id="cpWords">Copy 24 words</button></div>`;
+const wireWords = (words) => { $("cpWords").onclick = () => copyText(words, "Backup words"); };
+function modal(html) { $("modalBody").innerHTML = html; $("modal").classList.add("on"); }
+function closeModal() { $("modal").classList.remove("on"); }
+$("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+// ── USD next to BNB amounts ──
+// usdTxt(0.005) → "$2.24" (or "<$0.01"), from the live BNB price in /api/state.
+const usdTxt = (bnb) => {
+  const px = S?.bnbUsd, v = Number(bnb) * px;
+  if (!px || !isFinite(v)) return "";
+  return v > 0 && v < 0.01 ? "<$0.01" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+// Every "0.005 BNB" in page text gets " (≈ $2.24)" after it, including text added later (toasts, modals, feed, docs).
+const BNB_AMT = /(\d[\d,]*(?:\.\d+)?)\s?BNB\b(?!\s*\(≈)/g;
+function usdify(root) {
+  if (!S?.bnbUsd || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) =>
+    n.parentElement?.closest("script,style,textarea,input,code,svg,.nousd") || !/\dBNB|\d BNB/.test(n.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    const next = n.nodeValue.replace(BNB_AMT, (m, num) => { const u = usdTxt(num.replace(/,/g, "")); return u ? `${m} (≈ ${u})` : m; });
+    if (next !== n.nodeValue) n.nodeValue = next;
+  }
+}
+new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") usdify(m.target.parentElement); else m.addedNodes.forEach((n) => usdify(n.nodeType === 3 ? n.parentElement : n)); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "–");
+
+/* ── router ── */
+const PAGES = { "/": "home", "/app": "app", "/extension": "extension", "/how": "how", "/security": "security", "/stats": "stats", "/docs": "docs", "/privacy": "privacy" };
+const entered = {};
+function route() {
+  const page = PAGES[location.pathname] || "home";
+  document.querySelectorAll("section.view").forEach((s) => s.classList.toggle("on", s.dataset.view === page));
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.classList.toggle("on", a.dataset.page === page));
+  const tabName = document.querySelector(`nav.tabs a[data-page=${page}]`)?.textContent || (page === "privacy" ? "Privacy" : "");
+  document.title = page === "home" ? "Quantum Vault (QVAULT)" : `${tabName} | Quantum Vault (QVAULT)`;
+  (onEnter[page] || (() => {}))(!entered[page]); entered[page] = true;
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-link]");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  if (a.getAttribute("href") !== location.pathname) history.pushState(null, "", a.getAttribute("href"));
+  scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
+  route();
+});
+addEventListener("popstate", route);
+
+/* ── background: faint two-source interference, slowly drifting ── */
+(() => {
+  const c = $("wave"), g = c.getContext("2d");
+  let w, h, t = 0;
+  const size = () => { w = c.width = Math.ceil(innerWidth / 6); h = c.height = Math.ceil(innerHeight / 6); };
+  size(); addEventListener("resize", size);
+  const draw = () => {
+    const img = g.createImageData(w, h), d = img.data;
+    const ax = w * (0.28 + 0.05 * Math.sin(t * 0.3)), ay = h * 0.32, bx = w * (0.74 + 0.05 * Math.cos(t * 0.27)), by = h * 0.66;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = (Math.cos(Math.hypot(x - ax, y - ay) * 0.42 - t * 1.4) + Math.cos(Math.hypot(x - bx, y - by) * 0.42 - t * 1.4)) * 0.5;
+      const i = (y * w + x) * 4, k = Math.max(0, v) ** 3 * 34;
+      d[i] = 60 + k * 1.2; d[i + 1] = 90 + k * 2.2; d[i + 2] = 150 + k * 2.6; d[i + 3] = k * 1.5;
+    }
+    g.putImageData(img, 0, 0);
+  };
+  if (RM) return draw();
+  let last = 0;
+  const loop = (ts) => { if (!document.hidden && ts - last > 66) { t += 0.066; draw(); last = ts; } requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+
+/* ── key lattice: 32×32 keys; used / next / unused; a burn traces the Merkle path ── */
+function Lattice(canvas, { demo = false } = {}) {
+  const g = canvas.getContext("2d");
+  let next = 0, flash = null, path = null, dpr = devicePixelRatio || 1, W = 0;
+  const N = 32;
+  const resize = () => {
+    const pw = canvas.parentElement.clientWidth - 40;
+    const w = Math.max(0, Math.min(pw, 420));
+    if (Math.abs(w - W) < 1 && canvas.width) return;
+    W = w; dpr = devicePixelRatio || 1;
+    canvas.width = canvas.height = Math.round(W * dpr); canvas.style.width = canvas.style.height = W + "px";
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+  };
+  function draw(now = performance.now()) {
+    if (!W) return;
+    g.clearRect(0, 0, W, W);
+    const s = W / N, gap = Math.max(1, s * 0.18);
+    for (let i = 0; i < 1024; i++) {
+      const x = (i % N) * s, y = Math.floor(i / N) * s;
+      let col = i < next ? "#5b3a26" : i === 1023 ? "#3b2f55" : "#1f2750";
+      if (i === next) col = `rgba(127,214,255,${RM ? 1 : 0.6 + 0.4 * Math.sin(now / 260)})`;
+      if (flash && i === flash.i) col = `rgba(227,181,101,${1 - Math.min(1, (now - flash.t) / 700) * 0.6})`;
+      g.fillStyle = col;
+      g.fillRect(x + gap / 2, y + gap / 2, s - gap, s - gap);
+    }
+    if (path) {
+      const k = Math.min(11, Math.floor((now - path.t) / 90));
+      for (let h = 0; h <= Math.min(k, 10); h++) {
+        const span = 1 << h, start = Math.floor(path.i / span) * span;
+        g.strokeStyle = `rgba(227,181,101,${0.9 - h * 0.06})`; g.lineWidth = 1.5;
+        if (span <= N) g.strokeRect((start % N) * s + 0.5, Math.floor(start / N) * s + 0.5, span * s - 1, s - 1);
+        else g.strokeRect(0.5, Math.floor(start / N) * s + 0.5, W - 1, (span / N) * s - 1);
+      }
+      if (now - path.t > 2200) path = null;
+    }
+  }
+  const tick = () => { resize(); draw(); requestAnimationFrame(tick); };
+  addEventListener("resize", resize);
+  setTimeout(resize, 0);
+  if (!RM) requestAnimationFrame(tick);
+  if (demo) {
+    next = 37;
+    setInterval(() => { if (document.hidden) return; flash = { i: next, t: performance.now() }; path = { i: next, t: performance.now() }; next = (next + 1) % 1023; if (RM) { resize(); draw(); } }, 1600);
+  }
+  return {
+    set(n) { next = n; resize(); if (RM) draw(); },
+    burn(i) { flash = { i, t: performance.now() }; path = { i, t: performance.now() }; next = i + 1; if (RM) draw(); },
+  };
+}
+const demoLattice = Lattice($("demoLattice"), { demo: true });
+const lattice = Lattice($("lattice"));
+
+/* ── signing overlay: 67 chains climbing to their digit ── */
+const Sign = (() => {
+  const c = $("chains"), g = c.getContext("2d");
+  let digits = [], start = 0, run = false;
+  const draw = (now) => {
+    const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+    const bw = r.width / 67, el = RM ? 1e9 : now - start;
+    for (let i = 0; i < 67; i++) {
+      const steps = Math.min(digits[i], Math.floor((el - i * 9) / 55));
+      for (let k = 0; k < 15; k++) {
+        const y = r.height - (k + 1) * (r.height / 15.5);
+        g.fillStyle = k < steps ? (i >= 64 ? "#C77D4A" : "#E3B565") : "#1c2346";
+        g.fillRect(i * bw + 1, y, Math.max(1, bw - 2), r.height / 15.5 - 2);
+      }
+    }
+    if (run) requestAnimationFrame(draw);
+  };
+  return {
+    show(title, sub) {
+      digits = Array.from({ length: 67 }, (_, i) => (i < 64 ? Math.floor(Math.random() * 16) : 5 + Math.floor(Math.random() * 8)));
+      $("signTitle").textContent = title; $("signSub").textContent = sub;
+      [...$("steps").children].forEach((e, i) => (e.className = i === 0 ? "now" : ""));
+      $("signing").classList.add("on"); start = performance.now(); run = true; requestAnimationFrame(draw);
+      setTimeout(() => this.step(1), 500); setTimeout(() => this.step(2), 900);
+    },
+    step(n) { [...$("steps").children].forEach((e, i) => (e.className = i < n ? "done" : i === n ? "now" : "")); },
+    hide() { run = false; $("signing").classList.remove("on"); },
+  };
+})();
+
+const txLink = (hash, label = "View on BscScan") => (/^0x[0-9a-fA-F]{64}$/.test(hash || "") ? `<a href="https://bscscan.com/tx/${hash}" target="_blank" rel="noopener">${label}</a>` : "");
+function feed(ok, text, extra, hash) {
+  const el = $("feed");
+  el.querySelector(".empty")?.remove();
+  const d = document.createElement("div");
+  d.className = "ev";
+  const meta = [new Date().toLocaleTimeString(), extra ? esc(extra) : "", txLink(hash)].filter(Boolean).join(" · ");
+  d.innerHTML = `<span class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✕"}</span><div>${esc(text)}<div class="t">${meta}</div></div>`;
+  el.prepend(d);
+}
+
+/* ── shared state ── */
+async function refresh() {
+  try {
+    S = await api("/api/state");
+    $("net").textContent = S.local ? "Local test chain" : "BNB Chain";
+    $("net").className = "net " + (S.local ? "local" : "main");
+    $("blk").textContent = nf(S.block);
+    $("px").textContent = S.bnbUsd ? "$" + S.bnbUsd.toFixed(2) : "–";
+    if (!refresh.usdDone && S.bnbUsd) { refresh.usdDone = true; usdify(document.body); }
+    const scan = (a) => (a && !S.local ? `<a href="https://bscscan.com/address/${a}" target="_blank" rel="noopener">${a}</a>` : esc(a || "–"));
+    for (const [id, a] of [["fFactory", S.factory], ["fImpl", S.implementation], ["fRelayer", S.relayer], ["sFactory", S.factory], ["sImpl", S.implementation]]) $(id).innerHTML = scan(a);
+    $("btnFaucet").style.display = "none";
+    const rb = $("relayerBanner");
+    if (S.relayerLow) { rb.style.display = "block"; rb.innerHTML = `The relayer is out of gas (${esc(S.relayerBal)} BNB), so new vaults and sends are paused. Send about 0.01 BNB to <code>${esc(S.relayer)}</code>.`; }
+    else rb.style.display = "none";
+  } catch (e) { $("net").textContent = "SERVER OFFLINE"; }
+  await refreshVault();
+}
+
+/* ── stats ── */
+const KIND = { executed: "trade", created: "vault created", failed: "failed", expired: "expired", rotated: "keys rotated", deposit: "deposit" };
+const ago = (s) => (s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`);
+async function loadStats() {
+  try {
+    const st = await api("/api/stats");
+    for (const [a, b] of [["kVaults", "sVaults", st.vaults], ["kTrades", "sTrades", st.actions], ["kKeys", "sKeys", st.keysBurned]].map(([x, y, v]) => [[x, y], v])) a.forEach((id) => ($(id).textContent = nf(b)));
+    $("kTvl").textContent = $("sTvl").textContent = Number(st.tvl).toFixed(3);
+    $("kTvlUsd").textContent = $("sTvlUsd").textContent = usdTxt(st.tvl) ? `(≈ ${usdTxt(st.tvl)})` : "";
+    $("sRot").textContent = nf(st.rotations); $("sDep").textContent = nf(st.deposits); $("sHead").textContent = nf(st.head); $("sUpd").textContent = new Date().toLocaleTimeString();
+    $("sRecent").innerHTML = st.recent.length
+      ? st.recent.map((r) => `<tr><td><span class="kind ${r.kind}">${KIND[r.kind] || r.kind}</span></td><td class="mono">${S && !S.local ? `<a href="https://bscscan.com/address/${r.vault}" target="_blank" rel="noopener">${short(r.vault)}</a>` : short(r.vault)}</td><td class="mono">${nf(r.block)}</td><td class="muted">${ago(r.ago)}</td></tr>`).join("")
+      : `<tr><td colspan="4" class="muted" style="padding:18px 8px">No vault activity yet.</td></tr>`;
+  } catch { /* stats are optional */ }
+}
+
+/* ── WOTS playground ── */
+const bars = $("wBars");
+bars.innerHTML = Array.from({ length: 67 }, (_, i) => `<i class="${i >= 64 ? "ck" : ""}"></i>`).join("");
+let wTimer;
+async function wots() {
+  try {
+    const r = await api(`/api/wots?msg=${encodeURIComponent($("wMsg").value)}`);
+    $("wDigest").textContent = r.digest;
+    [...bars.children].forEach((b, i) => (b.style.height = `${((r.digits[i] + 1) / 16) * 100}%`));
+    $("wSign").textContent = `${nf(r.signHashes)} keccak256 calls`;
+    $("wVerify").textContent = `${nf(r.verifyHashes)} keccak256 calls (on-chain)`;
+    $("wCk").textContent = `${r.checksum} → digits ${r.digits.slice(64).join(", ")}`;
+    $("wChains").innerHTML = r.chains.map((c) => `<tr><td>#${c.i + 1}${c.i >= 64 ? " (checksum)" : ""}</td><td>${c.d}</td><td style="color:#E3B565">${c.sig.slice(0, 12)}…</td><td style="color:#7FD6FF">${c.pk.slice(0, 12)}…</td></tr>`).join("");
+  } catch { /* optional */ }
+}
+$("wMsg").addEventListener("input", () => { clearTimeout(wTimer); wTimer = setTimeout(wots, 180); });
+
+/* ── docs ── */
+async function loadDocs() {
+  try {
+    const { docs } = await api("/api/docs");
+    const paras = (lines) => lines.join("\n").split(/\n\s*\n/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
+    $("docs").innerHTML = docs.map((d) => `<div class="hud"><h4>${esc(d.title)}</h4><div>${paras(d.body)}</div></div>`).join("");
+  } catch { /* optional */ }
+}
+
+const onEnter = {
+  home: () => loadStats(),
+  stats: () => loadStats(),
+  how: (first) => first && wots(),
+  docs: (first) => first && loadDocs(),
+  app: () => refresh(),
+};
+
+/* ── non-custodial vault: the 24 words exist only inside the signer worker, one task at a time ── */
+const W = (() => {
+  let w = null, n = 0; const wait = new Map();
+  const get = () => {
+    if (w) return w;
+    w = new Worker("/js/worker.mjs", { type: "module" });
+    w.onmessage = (e) => { const p = wait.get(e.data.id); if (!p) return; wait.delete(e.data.id); e.data.error ? p[1](new Error(e.data.error)) : p[0](e.data.r); };
+    w.onerror = () => { for (const [, p] of wait) p[1](new Error("The signer could not start in this browser. Try an up-to-date Chrome, Safari or Firefox.")); wait.clear(); w = null; };
+    return w;
+  };
+  return (cmd, a = {}) => new Promise((ok, bad) => { const id = ++n; wait.set(id, [ok, bad]); get().postMessage({ id, cmd, a }); });
+})();
+const LS = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: works for this visit only */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
+};
+let V = LS.get("qv.vault");   // { vault } — public, nothing secret is ever stored
+let VS = null;                // live vault state
+const keyKey = (v) => `qv.keys.${v.toLowerCase()}`;   // which one-time keys this browser signed with (public digests only)
+const toWei = (str, dec) => {
+  const m = String(str).trim().replace(",", ".").match(/^(\d*)(?:\.(\d*))?$/);
+  if (!m || (!m[1] && !m[2])) throw new Error("Enter an amount, like 0.25");
+  const frac = (m[2] || "").slice(0, dec).padEnd(dec, "0");
+  return BigInt(m[1] || "0") * 10n ** BigInt(dec) + BigInt(frac || "0");
+};
+const fromWei = (v, dec, d = 6) => { const s = BigInt(v).toString().padStart(dec + 1, "0"); const i = s.slice(0, -dec) || "0"; const f = s.slice(-dec).replace(/0+$/, "").slice(0, d); return f ? `${i}.${f}` : i; };
+const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a).trim());
+const pad32 = (h) => h.replace(/^0x/, "").toLowerCase().padStart(64, "0");
+
+async function refreshVault() {
+  if (!V) { $("onboard").style.display = ""; $("dash").style.display = "none"; return; }
+  try { VS = await api(`/api/vault?addr=${V.vault}`); }
+  catch (e) { if (/not a QVault/.test(e.message)) { LS.del("qv.vault"); V = null; return refreshVault(); } return; }
+  $("onboard").style.display = "none"; $("dash").style.display = "block";
+  $("vaultAddr").textContent = VS.vault;
+  $("bal").textContent = Number(VS.bal).toFixed(4);
+  $("balUsd").textContent = S?.bnbUsd ? `≈ $${nf(Number(VS.bal) * S.bnbUsd, 2)}` : "";
+  $("keysLeft").textContent = nf(VS.keysLeft);
+  $("epoch").textContent = VS.epoch + 1;
+  lattice.set(VS.nextLeaf);
+  const low = $("lowKeys");
+  if (VS.keysLeft < 25) { low.style.display = "block"; low.textContent = `Only ${VS.keysLeft} one-time keys left. Rotating to a fresh set from the site is coming; until then, rotate it in the Telegram bot.`; }
+  else low.style.display = "none";
+  const rows = VS.positions || [];
+  $("pos").innerHTML = rows.length
+    ? rows.map((r) => `<div class="ev hold">${logoHtml({ id: r.token.toLowerCase(), ca: r.token, symbol: r.symbol })}<div>${esc(r.symbol || short(r.token))} <span class="muted">${nf(r.amt)}</span><div class="t">${esc(r.token)}</div></div><button class="mini" data-send="${esc(r.token)}">Send</button></div>`).join("")
+    : `<div class="empty">Tokens you hold in this vault appear here.</div>`;
+}
+
+const errBox = (title, msg, retry) => {
+  modal(`<h4>${esc(title)}</h4><div class="muted">${esc(msg)}</div><div class="row">${retry ? `<button class="gold" id="retry">Try again</button>` : ""}<button onclick="closeModal()">Close</button></div>`);
+  if (retry) $("retry").onclick = retry;
+};
+const useVault = (vault) => { V = { vault }; LS.set("qv.vault", V); };
+
+// create: words + keys made here → only the public root goes to the server, which deploys the vault
+$("btnCreate").onclick = async () => {
+  modal(`<h4>Making your keys</h4><div class="muted"><span class="spin"></span>This browser is generating your 24 words and 1,024 one-time keys. It takes a few seconds. Nothing is sent yet, and the words never are.</div>`);
+  let r;
+  try { r = await W("new"); } catch (e) { return errBox("Keys not made", e.message); }
+  const showWords = () => {
+    modal(`<h4>Write down your 24 words</h4><div class="muted">They exist only in this browser. We never see them and can't recover them. Without them nobody, us included, can move funds out of this vault. Your vault is a smart contract, so these words work only in QVault. Imported into MetaMask or another wallet, they open a different, empty account.</div>${wordsBlock(r.words)}<button class="gold" id="wrote">I wrote them down</button>`);
+    wireWords(r.words);
+    $("wrote").onclick = check;
+  };
+  const check = () => {
+    const ws = r.words.split(" "); const pick = [];
+    while (pick.length < 3) { const i = Math.floor(Math.random() * 24); if (!pick.includes(i)) pick.push(i); }
+    pick.sort((x, y) => x - y);
+    modal(`<h4>Check your words</h4><div class="muted">Type words ${pick.map((i) => `#${i + 1}`).join(", ")} from your paper.</div>
+      ${pick.map((i, k) => `<input id="chk${k}" placeholder="Word #${i + 1}" autocomplete="off" autocapitalize="none" spellcheck="false">`).join("")}
+      <div class="row"><button class="gold" id="go">Create vault</button><button id="again">Show words again</button></div>`);
+    $("again").onclick = showWords;
+    $("go").onclick = () => {
+      if (pick.some((i, k) => $(`chk${k}`).value.trim().toLowerCase() !== ws[i])) return toast("Those words don't match. Check your paper.");
+      deploy();
+    };
+  };
+  const deploy = async () => {
+    modal(`<h4>Deploying your vault</h4><div class="muted"><span class="spin"></span>Putting your vault on BNB Chain. The relayer pays the gas.</div>`);
+    try {
+      const d = await api("/api/deploy", { root: r.root, pubSeed: r.pubSeed });
+      useVault(d.vault); LS.set(keyKey(d.vault), { epoch: 0, used: {} });
+      r = null; closeModal(); feed(true, "Vault created", short(d.vault), d.hash); toast("Vault created. Deposit to start."); refresh();
+    } catch (e) { errBox("Vault not deployed yet", `${e.message} Your words are still the same: keep them.`, deploy); }
+  };
+  showWords();
+};
+
+// open with words: checked in the browser (words → root → address); nothing secret is sent
+$("btnImport").onclick = () => {
+  modal(`<h4>Open your vault</h4><div class="muted">Your words are checked inside this browser and not sent anywhere.</div><textarea id="impWords" rows="3" placeholder="Your 24 words, separated by spaces" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea><div class="row"><button class="gold" id="doImp">Open vault</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("doImp").onclick = async () => {
+    const words = $("impWords").value;
+    $("doImp").disabled = true; $("doImp").innerHTML = `<span class="spin"></span>Checking`;
+    try {
+      const t = await W("tree", { words });
+      const p = await api(`/api/predict?root=${t.root}&pubSeed=${t.pubSeed}`);
+      if (!p.exists) { const d = await api("/api/deploy", t); useVault(d.vault); }
+      else useVault(p.vault);
+      closeModal(); toast("Vault opened"); refresh();
+    } catch (e) { toast(/invalid|mnemonic|checksum|word/i.test(e.message) ? "Those are not 24 valid backup words." : e.message); $("doImp").disabled = false; $("doImp").textContent = "Open vault"; }
+  };
+};
+$("btnWatch").onclick = () => {
+  modal(`<h4>Open by address</h4><input id="watchA" placeholder="Vault address (0x…)" autocomplete="off" spellcheck="false"><div class="row"><button class="gold" id="doWatch">Open</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("doWatch").onclick = async () => {
+    const a = $("watchA").value.trim();
+    if (!isAddr(a)) return toast("Enter a 0x… address");
+    try { await api(`/api/vault?addr=${a}`); useVault(a); closeModal(); refresh(); } catch (e) { toast(e.message); }
+  };
+};
+
+// send BNB or a token: signed in the browser with a one-time key, relayed by the server
+const logoHtml = (a, cls = "tlogo") => a.id === "bnb"
+  ? `<svg class="bnb ${cls}" role="img" aria-label="BNB"><use href="#bnbmark"/></svg>`
+  : `<img class="${cls}" src="/api/logo/${esc(a.ca)}" alt="" loading="lazy" data-initial="${esc((a.symbol || "?").replace(/^\$/, "").slice(0, 1).toUpperCase())}">`;
+// a token without a logo gets a lettered disc instead of a broken image
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (img?.tagName === "IMG" && img.classList.contains("tlogo")) { const d = document.createElement("span"); d.className = img.className + " ph"; d.textContent = img.dataset.initial || "?"; img.replaceWith(d); }
+}, true);
+
+async function sendModal(preToken = "") {
+  if (!VS) return;
+  let fees;
+  try { fees = await Promise.all([api("/api/relay-params?callGas=100000"), api("/api/relay-params?callGas=200000")]); } catch (e) { return toast(e.message); }
+  const feeOf = (a) => BigInt(fees[a.id === "bnb" ? 0 : 1].relayerFee);
+  const assets = [{ id: "bnb", symbol: "BNB", decimals: 18, balWei: BigInt(VS.balWei) },
+    ...(VS.positions || []).map((r) => ({ id: r.token.toLowerCase(), ca: r.token, symbol: r.symbol || short(r.token), decimals: null, balWei: null }))];
+  const addToken = (ca) => { let t = assets.find((x) => x.id === ca.toLowerCase()); if (!t) { t = { id: ca.toLowerCase(), ca, symbol: short(ca), decimals: null, balWei: null }; assets.push(t); } return t; };
+  let sel = preToken && isAddr(preToken) ? addToken(preToken) : assets[0];
+
+  modal(`<h4>Send from your vault</h4>
+    <div class="assets" id="aList" role="radiogroup" aria-label="Asset"></div>
+    <div class="row inline" style="margin:6px 0 0"><input id="sCa" placeholder="Other token address (0x…)" autocomplete="off" spellcheck="false"><button id="sCaAdd">Add</button></div>
+    <div class="avail" id="aAvail" aria-live="polite"></div>
+    <input id="sTo" placeholder="Send to (0x…)" autocomplete="off" spellcheck="false">
+    <div class="amtwrap">
+      <input id="sAmt" placeholder="Amount" inputmode="decimal" autocomplete="off" aria-describedby="aAvail">
+      <div class="amtusd" id="amtUsd" aria-live="polite"></div>
+      <div class="quick" role="group" aria-label="Quick amounts"><button type="button" data-pct="25">25%</button><button type="button" data-pct="50">50%</button><button type="button" data-pct="75">75%</button><button type="button" data-pct="100">Max</button></div>
+    </div>
+    <textarea id="sWords" rows="3" placeholder="Your 24 words (used in this browser only, to sign)" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea>
+    <div class="muted">Signing uses one of your one-time keys. The words are dropped right after.</div>
+    <div class="row"><button class="gold" id="sGo">Sign and send</button><button onclick="closeModal()">Cancel</button></div>`);
+
+  const amt = (a, v = a.balWei) => (v == null || a.decimals == null ? "…" : nf(fromWei(v, a.decimals, 6), 6));
+  const maxOf = (a) => (a.balWei == null ? null : a.id === "bnb" ? (a.balWei > feeOf(a) ? a.balWei - feeOf(a) : 0n) : a.balWei);
+  const drawList = () => {
+    $("aList").innerHTML = assets.map((a) => `<button type="button" role="radio" aria-checked="${a === sel}" class="asset${a === sel ? " on" : ""}" data-a="${esc(a.id)}">
+      ${logoHtml(a)}<span class="asym">${esc(a.symbol)}</span><span class="abal">${amt(a)}${a.id === "bnb" && a.balWei != null && usdTxt(fromWei(a.balWei, 18, 18)) ? ` <span class="usd">≈ ${usdTxt(fromWei(a.balWei, 18, 18))}</span>` : ""}</span></button>`).join("");
+  };
+  const drawInfo = () => {
+    const el = $("aAvail"); if (!el) return;
+    const fee = feeOf(sel), max = maxOf(sel), bnb = BigInt(VS.balWei);
+    if (sel.balWei == null) { el.innerHTML = `<span class="muted">Reading balance…</span>`; return; }
+    const lines = [`<div><span>Available</span><b>${amt(sel)} ${esc(sel.symbol)}</b></div>`,
+      `<div><span>Network fee</span><b>${fromWei(fee, 18, 6)} BNB</b></div>`,
+      `<div class="maxline"><span>You can send up to</span><b>${amt(sel, max)} ${esc(sel.symbol)}</b></div>`];
+    if (sel.id !== "bnb" && bnb < fee) lines.push(`<div class="warn">The vault needs ${fromWei(fee - bnb, 18, 6)} more BNB to pay the network fee.</div>`);
+    if (sel.id === "bnb" && max === 0n) lines.push(`<div class="warn">Not enough BNB to cover the network fee.</div>`);
+    el.innerHTML = lines.join("");
+  };
+  const loadToken = async (a) => {
+    try { const t = await api(`/api/tokeninfo?ca=${a.ca}&holder=${VS.vault}`); a.symbol = t.symbol || a.symbol; a.decimals = t.decimals; a.balWei = BigInt(t.bal); }
+    catch (e) { if (a === sel) toast(e.message); }
+  };
+  const refreshAll = async () => {
+    if (!$("aList")) return false;   // modal closed
+    try { const v = await api(`/api/vault?addr=${VS.vault}`); VS = { ...VS, ...v }; assets[0].balWei = BigInt(VS.balWei); } catch { /* keep last */ }
+    await Promise.all(assets.filter((a) => a.id !== "bnb").map(loadToken));
+    if (!$("aList")) return false;
+    drawList(); drawInfo(); return true;
+  };
+  drawList(); drawInfo(); refreshAll();
+  const live = setInterval(async () => { if (!(await refreshAll())) clearInterval(live); }, 5000);
+
+  const drawAmtUsd = () => {
+    const el = $("amtUsd"); if (!el) return;
+    let v = null; try { v = sel.id === "bnb" && $("sAmt").value ? fromWei(toWei($("sAmt").value, 18), 18, 18) : null; } catch { v = null; }
+    el.textContent = v && usdTxt(v) ? `≈ ${usdTxt(v)}` : "";
+  };
+  $("sAmt").addEventListener("input", drawAmtUsd);
+  $("aList").onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; sel = assets.find((x) => x.id === b.dataset.a); $("sAmt").value = ""; drawList(); drawInfo(); };
+  $("sCaAdd").onclick = async () => { const ca = $("sCa").value.trim(); if (!isAddr(ca)) return toast("Enter a token address (0x…)"); sel = addToken(ca); $("sCa").value = ""; drawList(); drawInfo(); await loadToken(sel); drawList(); drawInfo(); };
+  // quick amounts: a share of what can actually be sent (for BNB that's after the network fee)
+  document.querySelector(".quick").onclick = (e) => {
+    const b = e.target.closest("[data-pct]"); if (!b) return;
+    const m = maxOf(sel); if (m == null || sel.decimals == null) return toast("Reading balance, try again in a second");
+    const v = (m * BigInt(b.dataset.pct)) / 100n;
+    $("sAmt").value = fromWei(v, sel.decimals, sel.decimals); drawAmtUsd(); $("sAmt").focus();
+  };
+  $("sGo").onclick = () => doSend({ asset: sel, fee: feeOf(sel), to: $("sTo").value.trim(), amt: $("sAmt").value, words: $("sWords").value, maxOf });
+}
+async function doSend({ asset, fee, to, amt, words, maxOf }) {
+  if (!isAddr(to)) return toast("Enter the address to send to (0x…)");
+  if (String(words).trim().split(/\s+/).length !== 24) return toast("Enter your 24 words to sign");
+  if (asset.decimals == null || asset.balWei == null) return toast("Reading balance, try again in a second");
+  try {
+    const vault = VS.vault;
+    const value = toWei(amt, asset.decimals);
+    const max = maxOf(asset);
+    if (value <= 0n) throw new Error("Enter an amount above 0.");
+    if (value > max) throw new Error(`You can send up to ${fromWei(max, asset.decimals, 6)} ${asset.symbol}${asset.id === "bnb" ? " after the network fee" : ""}.`);
+    if (BigInt(VS.balWei) < fee + (asset.id === "bnb" ? value : 0n)) throw new Error("Not enough BNB for the network fee.");
+    const isBnb = asset.id === "bnb";
+    const calls = isBnb ? [{ target: to, value: String(value), data: "0x" }]
+      : [{ target: asset.ca, value: "0", data: "0xa9059cbb" + pad32(to) + pad32(value.toString(16)) }];
+    const callGas = isBnb ? 100000 : 200000;
+    const label = `${fromWei(value, asset.decimals, 6)} ${asset.symbol}`;
+    closeModal();
+    Sign.show(`Sending ${label}`, `one-time key #${VS.nextLeaf + 1} · set ${VS.epoch + 1}`);
+    let st = LS.get(keyKey(vault)); if (!st || st.epoch !== VS.epoch) st = { epoch: VS.epoch, used: {} };
+    const s = await W("sign", { words, state: st, root: VS.root, epoch: VS.epoch, calls, leaf: VS.nextLeaf, deadline: Math.floor(Date.now() / 1000) + 300, relayerFee: String(fee), callGas, chainId: S.chainId || 56, vault });
+    words = null;
+    LS.set(keyKey(vault), s.state);   // record the key as used BEFORE the signature leaves the browser
+    Sign.step(3);
+    const r = await api("/api/relay", { vault, action: s.action, sig: s.sig, proof: s.proof });
+    if (!r.ok && r.simulatedOnly) {   // never broadcast: the key can be used again
+      const st2 = LS.get(keyKey(vault)); if (st2) { delete st2.used[`${VS.epoch}:${VS.nextLeaf}`]; LS.set(keyKey(vault), st2); }
+    }
+    Sign.hide();
+    if (r.ok) { feed(true, `Sent ${label} to ${short(to)}`, `key #${VS.nextLeaf + 1}`, r.hash); toastLink(`Sent ${label}`, r.hash); }
+    else { feed(false, `Not sent: ${r.reason}`, r.simulatedOnly ? "key kept" : "", r.hash); toastLink(`Not sent: ${r.reason}`, r.hash, 9000); }
+  } catch (e) { Sign.hide(); toast(e.message, 7000); }
+  refresh();
+}
+$("btnSend").onclick = () => sendModal();
+$("pos").addEventListener("click", (e) => { const b = e.target.closest("[data-send]"); if (b) sendModal(b.dataset.send); });
+
+$("btnTg").onclick = () => {
+  const bot = S?.bot ? `<a href="https://t.me/${esc(S.bot)}" target="_blank" rel="noopener">@${esc(S.bot)}</a>` : "the QVault bot";
+  modal(`<h4>Trade from Telegram</h4>
+    <div class="muted">One-tap trading needs a signer that is always on, so it runs in ${bot}, not here. To use it, open the bot, tap <b>Import vault</b> and send your 24 words.</div>
+    <div class="muted"><b>What changes:</b> the bot then keeps your words, encrypted, so it can sign trades for you. That vault is no longer keys-only-with-you. Send <code>/forget</code> to the bot any time to make it delete them.</div>
+    <div class="muted"><b>Tip:</b> keep your savings in a vault made here and import a separate, smaller vault for trading.</div>
+    <div class="row">${S?.bot ? `<a class="btn gold" href="https://t.me/${esc(S.bot)}" target="_blank" rel="noopener">Open the bot</a>` : ""}<button onclick="closeModal()">Close</button></div>`);
+};
+$("btnClose").onclick = () => {
+  modal(`<h4>Close this vault here?</h4><div class="muted">This only removes it from this browser. The vault and its funds stay on BNB Chain. Open it again with its address or your 24 words.</div><div class="row"><button class="gold" id="doClose">Close vault</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("doClose").onclick = () => { LS.del("qv.vault"); V = null; VS = null; closeModal(); refresh(); };
+};
+$("btnDeposit").onclick = () => {
+  modal(`<h4>Deposit</h4><div class="muted">Send BNB or any BEP-20 token to this address on <b>BNB Smart Chain</b> only. It's a smart-contract address: wallets and exchanges send to it like any other. Keep about 0.001 BNB in the vault for network fees.</div><div class="words selectall" style="word-break:break-all">${esc(VS.vault)}</div><button class="gold" id="cp">Copy address</button>`);
+  $("cp").onclick = async () => { if (await copyText(VS.vault, "Vault address")) closeModal(); };
+};
+$("vaultAddr").onclick = () => copyText(VS.vault, "Vault address");
+
+refresh().then(route);
+setInterval(refresh, 8000);
+setInterval(() => { const p = PAGES[location.pathname]; if (p === "stats" || p === "home") loadStats(); }, 30000);
+</script>
+</body>
+</html>

@@ -1,8 +1,9 @@
 // Quantum Vault extension: background service worker.
 //
 // It holds the only copy of the wallet logic that touches secrets:
-//   - the 24-word seed, encrypted with the user's password (PBKDF2-SHA256 600k + AES-256-GCM) in storage.local;
-//   - while unlocked, the decrypted seed in storage.session (memory only, cleared on lock, auto-lock or browser exit);
+//   - up to 10 vaults. A random 256-bit wallet key is encrypted with the user's password (PBKDF2-SHA256 600k + AES-256-GCM),
+//     and each vault's 24-word seed is encrypted with that wallet key (AES-256-GCM), all in storage.local;
+//   - while unlocked, the wallet key and the active vault's seed in storage.session (memory only, cleared on lock, auto-lock or browser exit);
 //   - WOTS signing with the next one-time key, relayed by https://qvault.finance (the relayer can't change a signed action);
 //   - INDEPENDENT MODE: if qvault.finance is unreachable, it reads the vault straight from BNB Chain and submits the
 //     same signed action from the user's own small "gas wallet"; the vault refunds that gas in the same transaction.
@@ -27,6 +28,7 @@ const FACTORY_IF = new Interface(["function create(bytes32 root, bytes32 pubSeed
 const ERC20_IF = new Interface(["function symbol() view returns (string)", "function decimals() view returns (uint8)", "function balanceOf(address) view returns (uint256)"]);
 const ROUTER_IF = new Interface(["function getAmountsOut(uint256 amountIn, address[] path) view returns (uint256[])"]);
 const ROTATE_AT = 8;                 // keys left before switching to a fresh set
+const MAX_VAULTS = 10;
 const local = chrome.storage.local, session = chrome.storage.session;
 
 /* ── small helpers ── */
@@ -175,25 +177,69 @@ async function decryptSeed(enc, password) {
 
 /* ── wallet state ── */
 const getLocal = async (k) => (await local.get(k))[k];
-async function wallet() { return (await local.get(["vault", "enc", "settings"])); }
+async function wallet() { return (await local.get(["vault", "settings"])); }   // vault = the active vault
 async function unlockedSeed() {
-    const { seed, until } = await session.get(["seed", "until"]);
+    const { seed, until, seedVault } = await session.get(["seed", "until", "seedVault"]);
     if (!seed || !until || until < Date.now()) { if (seed) await lock(); return null; }
+    const { vault } = await wallet();
+    if (seedVault && vault && seedVault.toLowerCase() !== vault.toLowerCase()) return null;   // switched vault: the seed belongs to another one
     return seed;
 }
+
+/* ── several vaults, one password (MetaMask style) ──
+   keyring = the wallet key K, encrypted with the password; vaults = [{ vault, name, encK }], each seed encrypted with K. */
+async function vaultList() { return (await getLocal("vaults")) || []; }
+const sameAddr = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+async function aesKey(kHex) { return crypto.subtle.importKey("raw", getBytes(kHex), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]); }
+async function encK(kHex, seedHex) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return { v: 1, iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(kHex), getBytes(seedHex)))) };
+}
+async function decK(kHex, enc) { return hexlify(new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(enc.iv) }, await aesKey(kHex), unb64(enc.ct)))); }
+async function sessionK() { const { K, until } = await session.get(["K", "until"]); return K && until && until > Date.now() ? K : null; }
+/** the wallet key from the password; a 0.1.1 wallet (one password-encrypted seed) is converted on the way */
+async function walletKey(password) {
+    const keyring = await getLocal("keyring");
+    if (keyring) return decryptSeed(keyring, password);
+    const { enc, vault } = await local.get(["enc", "vault"]);
+    if (!enc || !vault) throw new Error("Set up Quantum Vault first.");
+    const seed = await decryptSeed(enc, password);   // throws "Wrong password."
+    const K = hexlify(crypto.getRandomValues(new Uint8Array(32)));
+    await local.set({ keyring: await encryptSeed(K, password), vaults: [{ vault, name: "Vault 1", encK: await encK(K, seed) }] });
+    await local.remove("enc");
+    return K;
+}
+async function seedOf(K, vault) {
+    const v = (await vaultList()).find((x) => sameAddr(x.vault, vault));
+    if (!v) throw new Error("That vault is not on this device.");
+    return decK(K, v.encK);
+}
 async function autoLockMinutes() { return (await getLocal("settings"))?.autoLock ?? 15; }
-async function setUnlocked(seed, gasKey = null) {
+async function setUnlocked(seed, gasKey = null, K = null) {
     const until = Date.now() + (await autoLockMinutes()) * 60_000;
-    await session.set({ seed, until, ...(gasKey ? { gasKey } : {}) });
+    const { vault } = await wallet();
+    await session.set({ seed, until, seedVault: vault || null, ...(gasKey ? { gasKey } : {}), ...(K ? { K } : {}) });
     chrome.alarms.create("autolock", { when: until });
 }
 async function touch() { const seed = await unlockedSeed(); if (seed) await setUnlocked(seed); }
-async function lock() { await session.remove(["seed", "until", "gasKey"]); chrome.alarms.clear("autolock"); }
+async function lock() { await session.remove(["seed", "until", "gasKey", "K", "seedVault"]); chrome.alarms.clear("autolock"); }
 async function unlockWith(password) {
-    const { enc } = await wallet();
-    const seed = await decryptSeed(enc, password);
+    const K = await walletKey(password);
+    const { vault } = await wallet();
+    const seed = await seedOf(K, vault);
     await ensureGasWallet(password);
-    await setUnlocked(seed, await decryptSeed(await getLocal("encGas"), password));
+    await setUnlocked(seed, await decryptSeed(await getLocal("encGas"), password), K);
+}
+/** make another vault on this device the active one (unlocked: its seed is opened with the wallet key) */
+async function switchTo(vault) {
+    const v = (await vaultList()).find((x) => sameAddr(x.vault, vault));
+    if (!v) throw new Error("That vault is not on this device.");
+    await signing.catch(() => {});   // never in the middle of a signature
+    await local.set({ vault: v.vault });
+    const K = await sessionK();
+    if (K) await setUnlocked(await decK(K, v.encK));
+    for (const o of Object.keys(await sites())) broadcast("accountsChanged", [v.vault], o);
+    return { vault: v.vault };
 }
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "autolock") lock(); });
 
@@ -216,14 +262,35 @@ async function logActivity(vault, entry) {
 
 /* ── create / import ── */
 async function finishSetup(seed, password, vault, epoch, used) {
-    await local.set({ vault, enc: await encryptSeed(seed, password), [keysKey(vault)]: { epoch, used } });
-    await unlockWith(password);
+    const list = await vaultList();
+    if (list.some((x) => sameAddr(x.vault, vault))) { await local.set({ [keysKey(vault)]: { epoch, used } }); return switchTo(vault); }   // already here: just open it
+    if (list.length >= MAX_VAULTS) throw new Error(`Quantum Vault holds up to ${MAX_VAULTS} vaults. Remove one first.`);
+    let K = await sessionK();
+    if (!K) {   // the very first vault: a new wallet key, sealed with the new password
+        if (list.length || (await getLocal("keyring"))) throw new Error("Unlock Quantum Vault first.");
+        K = hexlify(crypto.getRandomValues(new Uint8Array(32)));
+        await local.set({ keyring: await encryptSeed(K, password) });
+    }
+    const used_ = new Set(list.map((x) => x.name)); let n = list.length + 1; while (used_.has(`Vault ${n}`)) n++;
+    await local.set({ vaults: [...list, { vault, name: `Vault ${n}`, encK: await encK(K, seed) }], vault, [keysKey(vault)]: { epoch, used } });
+    const gasKey = (await session.get("gasKey")).gasKey || null;
+    await setUnlocked(seed, gasKey, K);
+    for (const o of Object.keys(await sites())) broadcast("accountsChanged", [vault], o);
+}
+/** adding a vault: unlocked, below the limit (first vault: a password) */
+async function canAdd(password) {
+    const list = await vaultList();
+    if (!list.length && !(await getLocal("keyring"))) { if (String(password || "").length < 8) throw new Error("Use at least 8 characters."); return { first: true }; }
+    if (!(await sessionK())) throw new Error("Unlock Quantum Vault first.");
+    if (list.length >= MAX_VAULTS) throw new Error(`Quantum Vault holds up to ${MAX_VAULTS} vaults. Remove one first.`);
+    return { first: false };
 }
 async function createConfirm(password) {
     const { pending } = await session.get("pending");
     if (!pending) throw new Error("Start again: the new words were not kept.");
+    const { first } = await canAdd(password);
     const t = await treeFor("pending", 0, pending);
-    await prepGas(password);
+    if (first) await prepGas(password);
     const d = await deployVault(t.root, t.pubSeed);
     await local.set({ [`tree:${d.vault.toLowerCase()}:0`]: await getLocal("tree:pending:0") });
     await local.remove("tree:pending:0");
@@ -235,8 +302,9 @@ async function createConfirm(password) {
 async function importWords(words, password) {
     let seed;
     try { seed = hexlify(getBytes(wordsToSeed(normWords(words)))); } catch { throw new Error("Those are not 24 valid backup words."); }
+    const { first } = await canAdd(password);
     const t0 = buildTree(seed, 0);
-    await prepGas(password);
+    if (first) await prepGas(password);
     const p = await predictVault(t0.root, t0.pubSeed);
     let vault = p.vault;
     if (!p.exists) vault = (await deployVault(t0.root, t0.pubSeed)).vault;
@@ -383,12 +451,46 @@ async function approve(id) {
 const handlers = {
     async state() {
         const w = await wallet();
-        return { hasVault: !!w.vault, vault: w.vault || null, locked: !(await unlockedSeed()), autoLock: await autoLockMinutes(), hasPending: !!(await session.get("pending")).pending };
+        const list = await vaultList();
+        const vaults = list.length ? list.map((x) => ({ vault: x.vault, name: x.name })) : w.vault ? [{ vault: w.vault, name: "Vault 1" }] : [];
+        const name = vaults.find((x) => sameAddr(x.vault, w.vault))?.name || "Vault 1";
+        return { hasVault: !!w.vault, vault: w.vault || null, name, vaults, max: MAX_VAULTS, locked: !(await unlockedSeed()), autoLock: await autoLockMinutes(), hasPending: !!(await session.get("pending")).pending };
+    },
+    async switchVault({ vault }) { return switchTo(vault); },
+    async renameVault({ vault, name }) {
+        const n = String(name || "").trim().slice(0, 24); if (!n) throw new Error("Enter a name.");
+        const list = await vaultList(); const v = list.find((x) => sameAddr(x.vault, vault)); if (!v) throw new Error("That vault is not on this device.");
+        v.name = n; await local.set({ vaults: list }); return {};
+    },
+    async vaultBalances() {
+        const list = await vaultList(); const out = {};
+        await Promise.all(list.map(async (x) => { out[x.vault.toLowerCase()] = String(BigInt(await rpc("eth_getBalance", [x.vault, "latest"]).catch(() => "0x0"))); }));
+        return out;
+    },
+    /** remove ONE vault from this device; the last one removes everything (as before) */
+    async removeVault({ vault, password }) {
+        await walletKey(password);
+        const list = await vaultList();
+        if (list.length <= 1) { await lock(); await local.clear(); broadcast("accountsChanged", []); return { left: 0 }; }
+        const rest = list.filter((x) => !sameAddr(x.vault, vault));
+        const lv = vault.toLowerCase();
+        const drop = Object.keys(await local.get(null)).filter((k) => k === `keys:${lv}` || k === `activity:${lv}` || k.startsWith(`tree:${lv}:`));
+        await local.set({ vaults: rest }); if (drop.length) await local.remove(drop);
+        const { vault: active } = await wallet();
+        if (sameAddr(active, vault)) await switchTo(rest[0].vault);
+        return { left: rest.length };
     },
     async create() { const seed = newSeed(); await session.set({ pending: seed }); return { words: seedToWords(seed) }; },
-    async createConfirm({ password }) { if (String(password).length < 8) throw new Error("Use at least 8 characters."); return createConfirm(password); },
+    async createConfirm({ password }) { return createConfirm(password); },
     async cancelCreate() { await session.remove("pending"); await local.remove("tree:pending:0"); return {}; },
-    async import({ words, password }) { if (String(password).length < 8) throw new Error("Use at least 8 characters."); return importWords(words, password); },
+    async import({ words, password, reset }) {
+        if (reset) {   // "forgot password": start this device over with these words and a new password
+            if (String(password || "").length < 8) throw new Error("Use at least 8 characters.");
+            try { getBytes(wordsToSeed(normWords(words))); } catch { throw new Error("Those are not 24 valid backup words."); }
+            await lock(); await local.clear();
+        }
+        return importWords(words, password);
+    },
     async unlock({ password }) { await unlockWith(password); return {}; },
     async lock() { await lock(); return {}; },
     async overview() {
@@ -406,11 +508,11 @@ const handlers = {
     async sweepGas() { return sweepGas(); },
     async setRelay({ relay }) { const s = (await getLocal("settings")) || {}; await local.set({ settings: { ...s, relay: relay === "own" ? "own" : "auto" } }); return {}; },
     async send(m) { return send(m); },
-    async reveal({ password }) { const { enc } = await wallet(); return { words: seedToWords(await decryptSeed(enc, password)) }; },
+    async reveal({ password }) { const K = await walletKey(password); return { words: seedToWords(await seedOf(K, (await wallet()).vault)) }; },
     async setAutoLock({ minutes }) { const s = (await getLocal("settings")) || {}; await local.set({ settings: { ...s, autoLock: Number(minutes) } }); await touch(); return {}; },
     async sites() { return sites(); },
     async disconnect({ origin }) { const s = await sites(); delete s[origin]; await local.set({ sites: s }); broadcast("accountsChanged", [], origin); return {}; },
-    async remove({ password }) { const { enc } = await wallet(); await decryptSeed(enc, password); await lock(); await local.clear(); broadcast("accountsChanged", []); return {}; },
+    async remove({ password }) { await walletKey(password); await lock(); await local.clear(); broadcast("accountsChanged", []); return {}; },
     async request({ id }) { const k = `req:${id}`; return (await session.get(k))[k] || null; },
     async estimate({ id }) {
         const k = `req:${id}`; const req = (await session.get(k))[k]; if (!req?.tx) return null;

@@ -1,0 +1,25 @@
+{
+  "name": "qvault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Quantum-resistant smart-contract wallet for BNB Chain",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "test:fork": "node js/fork.mjs",
+    "test:engine": "node bot/test/engine-fork.mjs",
+    "build:extension": "node extension/build.mjs",
+    "start": "QV_MODE=mainnet node web/server.mjs",
+    "start:local": "node web/server.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "axios": "^1.12.2",
+    "better-sqlite3": "^12.4.1",
+    "ethers": "6.17.0",
+    "node-telegram-bot-api": "^0.64.0"
+  }
+}

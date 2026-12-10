@@ -127,6 +127,16 @@
   .top { display: grid; gap: 16px; }
   @media (min-width: 960px) { .top { grid-template-columns: 1fr 1fr; } }
   .vaultaddr { font: 13.5px var(--mono); color: var(--qubit); cursor: pointer; word-break: break-all; }
+  .vlist { margin-bottom: 18px; }
+  .vchips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .vchip { text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; min-height: 0; font: 13px/1.25 var(--sans); letter-spacing: 0; }
+  .vchip .vn { font: 600 13px/1.2 var(--display); letter-spacing: .5px; display: flex; justify-content: space-between; gap: 6px; width: 100%; }
+  .vchip .va { font: 12px var(--mono); color: var(--dim); }
+  .vchip .vb { font: 600 13px var(--mono); color: var(--text); }
+  .vchip.on { border-color: var(--gold); background: #1c1a2a; }
+  .vchip.on .vn::after { content: "ACTIVE"; color: var(--gold); font: 600 10px/1.4 var(--mono); }
+  .vchip.add { align-items: center !important; justify-content: center; color: var(--gold); border-style: dashed; font: 600 12.5px/1 var(--display); }
+  .vchip.add:disabled { color: var(--dim); }
   .balance { font: 700 40px/1 var(--display); margin: 18px 0 4px; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
   .balance small { font: 600 18px var(--display); color: var(--dim); margin-left: 8px; }
   /* BNB amounts carry the BNB mark instead of the word */
@@ -447,6 +457,10 @@
       </div>
     </div>
     <div id="dash" style="display:none">
+      <div class="hud vlist">
+        <h3>Your vaults <span id="vCount"></span></h3>
+        <div class="vchips" id="vaultList"></div>
+      </div>
       <div class="top">
         <div class="hud">
           <h3>Vault <span id="vaultNet">Smart-contract wallet</span></h3>
@@ -458,7 +472,8 @@
             <button id="btnSend">Send</button>
             <button id="btnTg">Trade in Telegram</button>
             <button id="btnFaucet" style="display:none">+1 test BNB</button>
-            <button id="btnClose">Close vault</button>
+            <button id="btnRename">Rename</button>
+            <button id="btnClose">Remove from list</button>
           </div>
           <div class="warnline" id="lowKeys" style="display:none"></div>
         </div>
@@ -1049,7 +1064,20 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: works for this visit only */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
 };
-let V = LS.get("qv.vault");   // { vault } — public, nothing secret is ever stored
+let V = LS.get("qv.vault");   // { vault } — the active vault; public, nothing secret is ever stored
+// every vault this browser opened (up to 10): public addresses and names only
+const MAX_VAULTS = 10;
+let VL = LS.get("qv.vaults");
+if (!Array.isArray(VL)) VL = V ? [{ vault: V.vault, name: "Vault 1" }] : [];
+if (V && !VL.some((x) => x.vault.toLowerCase() === V.vault.toLowerCase())) VL.push({ vault: V.vault, name: `Vault ${VL.length + 1}` });
+const saveVL = () => LS.set("qv.vaults", VL);
+saveVL();
+const VB = {};   // vault → BNB balance shown on the list
+const vaultName = (v) => VL.find((x) => x.vault.toLowerCase() === String(v).toLowerCase())?.name || "Vault";
+const isKnown = (v) => VL.some((x) => x.vault.toLowerCase() === String(v).toLowerCase());
+/** room for one more vault? (an address already on the list just switches to it) */
+const roomFor = (v = null) => (v && isKnown(v)) || VL.length < MAX_VAULTS;
+const fullMsg = () => `This browser keeps up to ${MAX_VAULTS} vaults. Remove one from the list first.`;
 let VS = null;                // live vault state
 const keyKey = (v) => `qv.keys.${v.toLowerCase()}`;   // which one-time keys this browser signed with (public digests only)
 const toWei = (str, dec) => {
@@ -1065,8 +1093,9 @@ const pad32 = (h) => h.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 async function refreshVault() {
   if (!V) { $("onboard").style.display = ""; $("dash").style.display = "none"; return; }
   try { VS = await api(`/api/vault?addr=${V.vault}`); }
-  catch (e) { if (/not a QVault/.test(e.message)) { LS.del("qv.vault"); V = null; return refreshVault(); } return; }
+  catch (e) { if (/not a QVault/.test(e.message)) { VL = VL.filter((x) => x.vault.toLowerCase() !== V.vault.toLowerCase()); saveVL(); V = VL[0] ? { vault: VL[0].vault } : null; V ? LS.set("qv.vault", V) : LS.del("qv.vault"); return refreshVault(); } return; }
   $("onboard").style.display = "none"; $("dash").style.display = "block";
+  VB[VS.vault.toLowerCase()] = VS.bal; drawVaultList();
   $("vaultAddr").textContent = VS.vault;
   $("bal").textContent = Number(VS.bal).toFixed(4);
   $("balUsd").textContent = S?.bnbUsd ? `≈ $${nf(Number(VS.bal) * S.bnbUsd, 2)}` : "";
@@ -1086,10 +1115,47 @@ const errBox = (title, msg, retry) => {
   modal(`<h4>${esc(title)}</h4><div class="muted">${esc(msg)}</div><div class="row">${retry ? `<button class="gold" id="retry">Try again</button>` : ""}<button onclick="closeModal()">Close</button></div>`);
   if (retry) $("retry").onclick = retry;
 };
-const useVault = (vault) => { V = { vault }; LS.set("qv.vault", V); };
+const useVault = (vault) => {
+  if (!isKnown(vault)) {
+    const used = new Set(VL.map((x) => x.name)); let n = VL.length + 1; while (used.has(`Vault ${n}`)) n++;
+    VL.push({ vault, name: `Vault ${n}` }); saveVL();
+  }
+  V = { vault }; LS.set("qv.vault", V);
+};
+function switchVault(vault) {
+  if (V && V.vault.toLowerCase() === vault.toLowerCase()) return;
+  useVault(vault); VS = null;
+  $("feed").innerHTML = `<div class="empty">Your sends appear here, each with the key that signed it.</div>`;
+  toast(`Switched to ${vaultName(vault)}`); refresh();
+}
+function drawVaultList() {
+  const el = $("vaultList"); if (!el) return;
+  $("vCount").textContent = `${VL.length} of ${MAX_VAULTS}`;
+  el.innerHTML = VL.map((x) => {
+    const on = V && x.vault.toLowerCase() === V.vault.toLowerCase();
+    const b = VB[x.vault.toLowerCase()];
+    return `<button class="vchip${on ? " on" : ""}" data-vault="${esc(x.vault)}"><span class="vn">${esc(x.name)}</span><span class="va">${esc(short(x.vault))}</span><span class="vb">${b != null ? `${Number(b).toFixed(4)} BNB` : "…"}</span></button>`;
+  }).join("") + `<button class="vchip add" id="vAdd"${VL.length >= MAX_VAULTS ? " disabled title=\"Remove one first\"" : ""}>+ Add vault</button>`;
+  el.querySelectorAll("[data-vault]").forEach((b) => { b.onclick = () => switchVault(b.dataset.vault); });
+  $("vAdd").onclick = addVaultModal;
+}
+async function loadVaultBalances() {
+  await Promise.all(VL.map(async (x) => { try { const r = await api(`/api/vault?addr=${x.vault}`); VB[x.vault.toLowerCase()] = r.bal; } catch { /* keep the last */ } }));
+  drawVaultList();
+}
+function addVaultModal() {
+  if (!roomFor()) return toast(fullMsg());
+  modal(`<h4>Add a vault</h4><div class="muted">Your other vaults stay on the list. Switch between them any time.</div>
+    <div class="row"><button class="gold" id="avNew">Create new vault</button><button id="avImp">Open with 24 words</button></div>
+    <div class="row"><button id="avWatch">Open by address</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("avNew").onclick = () => $("btnCreate").onclick();
+  $("avImp").onclick = () => $("btnImport").onclick();
+  $("avWatch").onclick = () => $("btnWatch").onclick();
+}
 
 // create: words + keys made here → only the public root goes to the server, which deploys the vault
 $("btnCreate").onclick = async () => {
+  if (!roomFor()) return toast(fullMsg());
   modal(`<h4>Making your keys</h4><div class="muted"><span class="spin"></span>This browser is generating your 24 words and 1,024 one-time keys. It takes a few seconds. Nothing is sent yet, and the words never are.</div>`);
   let r;
   try { r = await W("new"); } catch (e) { return errBox("Keys not made", e.message); }
@@ -1116,7 +1182,8 @@ $("btnCreate").onclick = async () => {
     try {
       const d = await api("/api/deploy", { root: r.root, pubSeed: r.pubSeed });
       useVault(d.vault); LS.set(keyKey(d.vault), { epoch: 0, used: {} });
-      r = null; closeModal(); feed(true, "Vault created", short(d.vault), d.hash); toast("Vault created. Deposit to start."); refresh();
+      $("feed").innerHTML = "";
+      r = null; closeModal(); feed(true, "Vault created", short(d.vault), d.hash); toast(`${vaultName(d.vault)} created. Deposit to start.`); refresh(); loadVaultBalances();
     } catch (e) { errBox("Vault not deployed yet", `${e.message} Your words are still the same: keep them.`, deploy); }
   };
   showWords();
@@ -1131,9 +1198,11 @@ $("btnImport").onclick = () => {
     try {
       const t = await W("tree", { words });
       const p = await api(`/api/predict?root=${t.root}&pubSeed=${t.pubSeed}`);
+      if (!roomFor(p.vault)) throw new Error(fullMsg());
       if (!p.exists) { const d = await api("/api/deploy", t); useVault(d.vault); }
       else useVault(p.vault);
-      closeModal(); toast("Vault opened"); refresh();
+      $("feed").innerHTML = `<div class="empty">Your sends appear here, each with the key that signed it.</div>`;
+      closeModal(); toast(`${vaultName(p.vault)} opened`); refresh(); loadVaultBalances();
     } catch (e) { toast(/invalid|mnemonic|checksum|word/i.test(e.message) ? "Those are not 24 valid backup words." : e.message); $("doImp").disabled = false; $("doImp").textContent = "Open vault"; }
   };
 };
@@ -1142,7 +1211,8 @@ $("btnWatch").onclick = () => {
   $("doWatch").onclick = async () => {
     const a = $("watchA").value.trim();
     if (!isAddr(a)) return toast("Enter a 0x… address");
-    try { await api(`/api/vault?addr=${a}`); useVault(a); closeModal(); refresh(); } catch (e) { toast(e.message); }
+    if (!roomFor(a)) return toast(fullMsg());
+    try { await api(`/api/vault?addr=${a}`); useVault(a); closeModal(); refresh(); loadVaultBalances(); } catch (e) { toast(e.message); }
   };
 };
 
@@ -1273,8 +1343,20 @@ $("btnTg").onclick = () => {
     <div class="row">${S?.bot ? `<a class="btn gold" href="https://t.me/${esc(S.bot)}" target="_blank" rel="noopener">Open the bot</a>` : ""}<button onclick="closeModal()">Close</button></div>`);
 };
 $("btnClose").onclick = () => {
-  modal(`<h4>Close this vault here?</h4><div class="muted">This only removes it from this browser. The vault and its funds stay on BNB Chain. Open it again with its address or your 24 words.</div><div class="row"><button class="gold" id="doClose">Close vault</button><button onclick="closeModal()">Cancel</button></div>`);
-  $("doClose").onclick = () => { LS.del("qv.vault"); V = null; VS = null; closeModal(); refresh(); };
+  modal(`<h4>Remove ${esc(vaultName(V.vault))} from this list?</h4><div class="muted">This only removes it from this browser. The vault and its funds stay on BNB Chain. Open it again with its address or your 24 words. Your other vaults stay.</div><div class="row"><button class="gold" id="doClose">Remove from list</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("doClose").onclick = () => {
+    VL = VL.filter((x) => x.vault.toLowerCase() !== V.vault.toLowerCase()); saveVL();
+    V = VL[0] ? { vault: VL[0].vault } : null; V ? LS.set("qv.vault", V) : LS.del("qv.vault");
+    VS = null; closeModal(); refresh();
+  };
+};
+$("btnRename").onclick = () => {
+  modal(`<h4>Rename this vault</h4><input id="vName" maxlength="24" value="${esc(vaultName(V.vault))}" autocomplete="off"><div class="row"><button class="gold" id="doName">Save</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("doName").onclick = () => {
+    const n = $("vName").value.trim().slice(0, 24); if (!n) return toast("Enter a name");
+    const x = VL.find((y) => y.vault.toLowerCase() === V.vault.toLowerCase()); if (x) { x.name = n; saveVL(); }
+    closeModal(); drawVaultList();
+  };
 };
 $("btnDeposit").onclick = () => {
   modal(`<h4>Deposit</h4><div class="muted">Send BNB or any BEP-20 token to this address on <b>BNB Smart Chain</b> only. It's a smart-contract address: wallets and exchanges send to it like any other. Keep about 0.001 BNB in the vault for network fees.</div><div class="words selectall" style="word-break:break-all">${esc(VS.vault)}</div><button class="gold" id="cp">Copy address</button>`);
@@ -1282,8 +1364,9 @@ $("btnDeposit").onclick = () => {
 };
 $("vaultAddr").onclick = () => copyText(VS.vault, "Vault address");
 
-refresh().then(route);
+refresh().then(route).then(loadVaultBalances);
 setInterval(refresh, 8000);
+setInterval(() => { if (V && document.visibilityState === "visible") loadVaultBalances(); }, 30000);
 setInterval(() => { const p = PAGES[location.pathname]; if (p === "stats" || p === "home") loadStats(); }, 30000);
 </script>
 </body>

@@ -302,6 +302,41 @@
   .shots.wide img { width: 200px; }
   ol.steps-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: #c9cee0; }
   ol.steps-list code { font: 13px var(--mono); color: var(--qubit); }
+
+  /* ── home: the quantum threat, what experts say, the answer ── */
+  .threats { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  @media (min-width: 760px) { .threats { grid-template-columns: 1fr 1fr; } }
+  .threats div { background: rgba(12,16,34,.95); padding: 22px; }
+  .threats .n { font: 600 11.5px/1 var(--mono); color: var(--sell); letter-spacing: 1px; }
+  .threats b { display: block; font: 600 15px/1.35 var(--display); margin: 8px 0 8px; letter-spacing: .5px; }
+  .threats p { margin: 0; color: #c2c7da; font-size: 14.5px; }
+  .tl { list-style: none; margin: 18px 0 0; padding: 0; border-left: 2px solid var(--rule2); }
+  .tl li { position: relative; padding: 0 0 16px 20px; color: #c9cee0; font-size: 14.5px; }
+  .tl li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; background: var(--ink); border: 2px solid var(--qubit); }
+  .tl li.hot::before { border-color: var(--sell); }
+  .tl time { display: block; font: 500 12px var(--mono); color: var(--dim); margin-bottom: 2px; }
+  .tl a { color: var(--qubit); }
+  .voices { display: grid; gap: 14px; }
+  @media (min-width: 720px) { .voices { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) { .voices { grid-template-columns: 1fr 1fr 1fr; } }
+  a.voice { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: rgba(16,20,42,.92); border: 1px solid var(--rule2); color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+  a.voice:hover, a.voice:focus-visible { border-color: var(--qubit); transform: translateY(-2px); }
+  .voice .who { display: flex; align-items: center; gap: 11px; }
+  .voice .mono-av { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; font: 700 14px var(--display); color: var(--ink); }
+  .voice .nm { font-weight: 600; line-height: 1.25; }
+  .voice .hd { font: 12px var(--mono); color: var(--dim); }
+  .voice .plat { margin-left: auto; font: 500 11px var(--mono); color: var(--dim); border: 1px solid var(--rule2); padding: 4px 7px; white-space: nowrap; }
+  .voice blockquote { margin: 0; font-size: 15.5px; line-height: 1.5; color: #e3e7f5; }
+  .voice .ft { display: flex; justify-content: space-between; gap: 10px; font: 12px var(--mono); color: var(--dim); margin-top: auto; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .voice .ft span:last-child { color: var(--qubit); }
+  .srcnote { font-size: 12.5px; color: var(--dim); margin: 14px 0 0; }
+  .srcnote a { color: var(--dim); }
+  .answer { display: grid; gap: 1px; background: rgba(61,220,151,.25); border: 1px solid rgba(61,220,151,.35); }
+  @media (min-width: 760px) { .answer { grid-template-columns: 1fr 1fr; } }
+  .answer div { background: rgba(10,20,26,.96); padding: 22px; }
+  .answer b { display: block; font: 600 15px/1.35 var(--display); margin-bottom: 8px; letter-spacing: .5px; color: #bff5dd; }
+  .answer p { margin: 0; color: #c2c7da; font-size: 14.5px; }
+  .answer a { color: var(--qubit); }
 </style>
 </head>
 <body>
@@ -346,6 +381,91 @@
       <div><b id="kTrades">–</b><span>actions signed</span></div>
       <div><b id="kKeys">–</b><span>keys burned</span></div>
       <div><b class="withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><span id="kTvl">–</span></b><span>held in vaults <span class="usd" id="kTvlUsd"></span></span></div>
+    </div>
+
+
+    <div class="block">
+      <h2 class="h2">The quantum threat to today's wallets</h2>
+      <p class="lede">Almost every crypto wallet in use today, from MetaMask and Trust Wallet to hardware wallets and exchange accounts, is protected by the same kind of key. A large enough quantum computer can break it.</p>
+      <div class="threats">
+        <div><span class="n">01 · THE LOCK</span><b>Your wallet is an elliptic-curve key</b><p>Accounts on BNB Chain, Ethereum and Bitcoin are controlled by an ECDSA key on the secp256k1 curve. Whoever knows the private key can move everything in the account.</p></div>
+        <div><span class="n">02 · THE ATTACK</span><b>Shor's algorithm recovers private keys</b><p>On a large, error-corrected quantum computer, Shor's algorithm derives an elliptic-curve or RSA private key from its public key. Classical computers can't do this, which is why these keys are considered safe today.</p></div>
+        <div><span class="n">03 · ALREADY EXPOSED</span><b>Your public key is on-chain for good</b><p>The first time you send a transaction, your public key can be read from its signature, and it stays on the blockchain. Anyone can collect public keys now and attack them once the hardware exists: “harvest now, decrypt later”.</p></div>
+        <div><span class="n">04 · NO QUICK FIX</span><b>A normal address can't be upgraded</b><p>For a regular account, the key <i>is</i> the account. Blockchains are planning quantum-safe upgrades, but funds in old accounts have to be moved to a new kind of account to be protected.</p></div>
+      </div>
+      <ul class="tl">
+        <li><time>May 2025</time>Google Quantum AI estimates RSA-2048 could be broken in under a week with fewer than a million noisy qubits, 20 times fewer than its 2019 estimate. <a href="https://arxiv.org/abs/2505.15917" target="_blank" rel="noopener">arXiv</a></li>
+        <li><time>May 2025</time>BlackRock adds a broader quantum computing risk to its Bitcoin ETF filing. <a href="https://cointelegraph.com/news/blackrock-flags-quantum-computing-as-risk-for-bitcoin-etfs" target="_blank" rel="noopener">Report</a></li>
+        <li><time>Jan 2026</time>The Ethereum Foundation makes post-quantum security a top strategic priority. <a href="https://www.theblock.co/news/ecosystems/2026-01-24-ethereum-foundation-forms-post-quantum-security-team-adds-1-million-research-prize-386938" target="_blank" rel="noopener">The Block</a></li>
+        <li class="hot"><time>Mar 2026</time>Google Quantum AI shows that the 256-bit elliptic-curve cryptography protecting cryptocurrency can be broken with fewer qubits and gates than previously thought, and sets a 2029 migration timeline. <a href="https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/" target="_blank" rel="noopener">Google Research</a></li>
+        <li class="hot"><time>Dec 2026</time>Eight technology companies and the US government urge a faster move to post-quantum cryptography. Cloudflare's CEO: “Do not ignore this.” <a href="https://fortune.com/2026/12/03/cloudflare-ceo-matthew-prince-ai-encryption-threat/" target="_blank" rel="noopener">Fortune</a></li>
+        <li class="hot"><time>2030 → 2035</time>NIST plans to deprecate quantum-vulnerable algorithms such as RSA and elliptic-curve signatures after 2030 and disallow them after 2035. <a href="https://csrc.nist.gov/pubs/ir/8547/ipd" target="_blank" rel="noopener">NIST IR 8547</a></li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">What the people building it are saying</h2>
+      <p class="lede">Researchers, investors and the founders of the largest blockchains on how close the risk is. Tap a card to read the original.</p>
+      <div class="voices">
+        <a class="voice" href="https://x.com/eastdakota/status/2128329678633287903" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#F6821F">MP</span><div><div class="nm">Matthew Prince</div><div class="hd">@eastdakota · Cloudflare CEO</div></div><span class="plat">X</span></div>
+          <blockquote>“Do not ignore this. Do not underestimate it. Yes, we were briefed on something. Yes, it’s a big deal. No, we can’t give you all the details yet. But it is urgent to move encrypted systems to post-quantum (maybe more appropriately called post-AI) standards.”</blockquote>
+          <div class="ft"><span>Dec 2026</span><span>View post ↗</span></div>
+        </a>
+        <a class="voice" href="https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#7FD6FF">G</span><div><div class="nm">Google Quantum AI</div><div class="hd">Ryan Babbush &amp; Hartmut Neven</div></div><span class="plat">Google Research</span></div>
+          <blockquote>“…future quantum computers may break the elliptic curve cryptography that protects cryptocurrency with fewer qubits and gates than previously realized.”</blockquote>
+          <div class="ft"><span>Mar 31, 2026</span><span>Read the post ↗</span></div>
+        </a>
+        <a class="voice" href="https://scottaaronson.blog/?p=9344" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#E3B565">SA</span><div><div class="nm">Scott Aaronson</div><div class="hd">Quantum computing professor, UT Austin</div></div><span class="plat">Blog</span></div>
+          <blockquote>“Given the current staggering rate of hardware progress, I now think it’s a live possibility that we’ll have a fault-tolerant quantum computer running Shor’s algorithm before the next US presidential election.”</blockquote>
+          <div class="ft"><span>Nov 2025</span><span>Read on Shtetl-Optimized ↗</span></div>
+        </a>
+        <a class="voice" href="https://x.com/hosseeb/status/2038831850270126110" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#C77D4A">HQ</span><div><div class="nm">Haseeb Qureshi</div><div class="hd">@hosseeb · Dragonfly</div></div><span class="plat">X</span></div>
+          <blockquote>“Post-quantum is no longer a drill.”</blockquote>
+          <div class="ft"><span>Mar 2026</span><span>View post ↗</span></div>
+        </a>
+        <a class="voice" href="https://x.com/drakefjustin/status/2014791629408784816" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#9FA8FF">JD</span><div><div class="nm">Justin Drake</div><div class="hd">@drakefjustin · Ethereum Foundation</div></div><span class="plat">X</span></div>
+          <blockquote>“After years of quiet R&amp;D, EF management has officially declared PQ security a top strategic priority… It’s now 2026, timelines are accelerating. Time to go full PQ.”</blockquote>
+          <div class="ft"><span>Jan 23, 2026</span><span>View post ↗</span></div>
+        </a>
+        <a class="voice" href="https://cointelegraph.com/news/why-vitalik-believes-quantum-computing-could-break-ethereum-s-cryptography-sooner-than-expected" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#B39DFF">VB</span><div><div class="nm">Vitalik Buterin</div><div class="hd">Ethereum co-founder · Devconnect</div></div><span class="plat">Talk</span></div>
+          <blockquote>Warned that elliptic curve cryptography “could break before the next US presidential election in 2028,” citing forecasts that put the chance of such machines before 2030 at about 20%.</blockquote>
+          <div class="ft"><span>Nov 2025 · as reported</span><span>Read the report ↗</span></div>
+        </a>
+        <a class="voice" href="https://x.com/nic_carter/status/2036926418399965529" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#3DDC97">NC</span><div><div class="nm">Nic Carter</div><div class="hd">@nic_carter · Castle Island Ventures</div></div><span class="plat">X</span></div>
+          <blockquote>“The only thing that matters is how quickly blockchain developers recognize that they need to bake in cryptographic mutability into their networks.”</blockquote>
+          <div class="ft"><span>Mar 25, 2026</span><span>View post ↗</span></div>
+        </a>
+        <a class="voice" href="https://x.com/cz_binance/status/2038957571667825124" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#F0B90B">CZ</span><div><div class="nm">Changpeng Zhao (CZ)</div><div class="hd">@cz_binance · Binance co-founder</div></div><span class="plat">X</span></div>
+          <blockquote>“At a high level, all crypto has to do is upgrade. So, no need to panic.”</blockquote>
+          <div class="ft"><span>Mar 31, 2026</span><span>View post ↗</span></div>
+        </a>
+        <a class="voice" href="https://cointelegraph.com/news/blackrock-flags-quantum-computing-as-risk-for-bitcoin-etfs" target="_blank" rel="noopener">
+          <div class="who"><span class="mono-av" style="background:#E9ECF6">BR</span><div><div class="nm">BlackRock</div><div class="hd">iShares Bitcoin Trust (IBIT) filing</div></div><span class="plat">SEC filing</span></div>
+          <blockquote>Warns that quantum computing advances could undermine “many cryptographic algorithms, including the cryptographic algorithms used for digital assets like bitcoin.”</blockquote>
+          <div class="ft"><span>May 2025 · as reported</span><span>Read the report ↗</span></div>
+        </a>
+      </div>
+      <p class="srcnote">Quotes are from the linked posts, papers and filings. Where marked “as reported”, the wording comes from the linked news report. X posts are quoted as published by <a href="https://www.theblock.co/news/business/2026-03-31-no-longer-drill-googles-latest-quantum-breakthrough-debate-bitcoins-security-395944" target="_blank" rel="noopener">The Block</a> and <a href="https://www.ibtimes.co.uk/cloudflare-post-quantum-cryptography-transition-2027-1836788" target="_blank" rel="noopener">IBTimes</a>. QVault is not affiliated with or endorsed by any of the people or organizations quoted.</p>
+    </div>
+
+    <div class="block">
+      <h2 class="h2">QVault is the upgrade you can make today</h2>
+      <p class="lede">You don't have to wait for a hard fork. Move your funds into a vault that is unlocked by hash-based signatures instead of an elliptic-curve key.</p>
+      <div class="answer">
+        <div><b>No elliptic curve guarding your funds</b><p>The vault moves funds only for a valid WOTS one-time signature, built from keccak256. Shor's algorithm breaks elliptic curves and RSA, not hash functions.</p></div>
+        <div><b>Every key signs once</b><p>Each of your 1,024 keys is retired after one signature, and the vault rotates to a fresh set on its own. A revealed key never guards your funds again.</p></div>
+        <div><b>Live on BNB Chain now</b><p>Your vault is a normal BNB Chain address: receive BNB and BEP-20 tokens from any wallet or exchange, send from the App, the browser extension or the Telegram bot.</p></div>
+        <div><b>Open and ownerless</b><p>The contracts have no owner, no admin and no upgrade path, and the code is public on <a href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener">GitHub</a>. Your 24 words stay on your device.</p></div>
+      </div>
+      <div class="row" style="margin-top:22px;max-width:460px"><a class="btn gold" href="/app" data-link>Create a quantum-safe vault</a><a class="btn" href="/how" data-link>How signing works</a></div>
     </div>
 
     <div class="block">

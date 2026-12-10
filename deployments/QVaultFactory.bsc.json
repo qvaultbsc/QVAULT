@@ -1,0 +1,10 @@
+{
+  "chainId": 56,
+  "factory": "0xB3b10C681d3a188eDBd6b8104D865d730958AAd5",
+  "implementation": "0xC34a3ed4B0b2451c508A1531896c8f63C990ddbB",
+  "tx": "0x295dde3a605c1993e23553fcaf501e457a0585436a6d5c38c3439f544b67dee6",
+  "deployer": "0xb13b43cc1EE70C4caF9460dc7644025D0322708E",
+  "createFee": "0",
+  "feeTo": "0x5A8d91729dCBBe553B4a9592c280DcBbcA578339",
+  "at": "2026-12-10T01:47:33.719Z"
+}

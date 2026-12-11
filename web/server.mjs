@@ -175,6 +175,22 @@ async function api(path, req, res, q) {
             const st = await mc.vaultState(chainId, String(q.get("addr") || ""));
             return json(res, 200, { ...st, bal: fmt(st.balWei, 8), positions: chainId === 56 ? indexHoldings(st.vault, INDEX) : [] });
         }
+        if (path === "/api/mc/status") {   // the vault on every network: deployed or not, and its native balance
+            const addr = String(q.get("addr") || "");
+            if (!ethers.isAddress(addr)) return json(res, 400, { error: "bad address" });
+            const one = (id) => Promise.race([mc.vaultState(id, ethers.getAddress(addr)), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 6000))])
+                .then((st) => ({ chainId: id, exists: st.exists, balWei: String(st.balWei), keysLeft: st.keysLeft }), () => ({ chainId: id, error: true }));
+            return json(res, 200, { vault: ethers.getAddress(addr), chains: await Promise.all([...mc.net.keys()].map(one)) });
+        }
+        if (path === "/api/mc/token") {   // an ERC-20 on any network: symbol, decimals and a holder's balance
+            const chainId = Number(q.get("chain")), ca = String(q.get("ca") || ""), holder = String(q.get("holder") || "");
+            if (!ethers.isAddress(ca) || (holder && !ethers.isAddress(holder))) return json(res, 400, { error: "bad address" });
+            const t = new ethers.Contract(ca, ["function symbol() view returns (string)", "function name() view returns (string)", "function decimals() view returns (uint8)", "function balanceOf(address) view returns (uint256)"], mc.N(chainId).provider);
+            try {
+                const [symbol, name, decimals, bal] = await Promise.all([t.symbol(), t.name().catch(() => ""), t.decimals(), holder ? t.balanceOf(holder) : 0n]);
+                return json(res, 200, { chainId, token: ethers.getAddress(ca), symbol: String(symbol).slice(0, 24), name: String(name).slice(0, 48), decimals: Number(decimals), bal: String(bal) });
+            } catch { return json(res, 404, { error: "Not a token on this network." }); }
+        }
         if (req.method === "POST" && path === "/api/mc/relay") {
             if (!hit(`relay:${ip}`, 30, 600)) return json(res, 429, { error: "Too many actions. Wait a few minutes." });
             return json(res, 200, await mc.relay(await body(req), ip));

@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import { ethers } from "ethers";
 import { openStore } from "../bot/store.mjs";
 import { createEngine } from "../bot/engine.mjs";
+import { createMultichain } from "./multichain.mjs";
 import { makeProvider, bnbPrice, routeOf, planTrade, tokenInfo, indexHoldings, indexLogo } from "../bot/chain.mjs";
 import { startQVaultBot } from "../bot/bot.mjs";
 import { DOCS } from "../bot/docs.mjs";
@@ -56,6 +57,12 @@ const factoryAddr = MAINNET ? ethers.getAddress(process.env.QV_FACTORY || ethers
 if (MAINNET && factoryAddr === ethers.ZeroAddress) throw new Error("QV_FACTORY not set — deploy the factory first (node mainnet/deploy-factory.mjs)");
 let engine;
 let implAddr = null;
+// Multichain vaults (the browser extension): on when QV_MC_FACTORY is set. QV_RPC_<KEY> points a network at your own node
+// (e.g. QV_RPC_ETH); networks without one use the public endpoints in js/chains.mjs.
+const mc = MAINNET && process.env.QV_MC_FACTORY ? createMultichain({
+    factory: ethers.getAddress(process.env.QV_MC_FACTORY), relayerKey: process.env.QV_RELAYER_KEY, hit,
+    rpcOverrides: { bsc: CHAIN, ...Object.fromEntries(Object.entries(process.env).filter(([k, v]) => k.startsWith("QV_RPC_") && v).map(([k, v]) => [k.slice(7).toLowerCase(), v])) },
+}) : null;
 
 /* ── live on-chain stats: an incremental scan of the factory + every vault's events since the factory block ── */
 const DEPLOY_BLOCK = Number(process.env.QV_FACTORY_BLOCK || 138445113);
@@ -155,6 +162,25 @@ async function api(path, req, res, q) {
         if (origin && !/^(chrome|moz)-extension:\/\//.test(origin) && new URL(origin).host !== req.headers.host) return json(res, 403, { error: "cross-site request refused" });
     }
     const ip = ipOf(req);
+    if (path.startsWith("/api/mc/")) {
+        if (!mc) return json(res, 404, { error: "multichain is not enabled" });
+        if (path === "/api/mc/chains") return json(res, 200, { chains: mc.chainsInfo(), factory: mc.factory, relayer: mc.relayerAddress });
+        if (path === "/api/mc/prices") return json(res, 200, await mc.prices());
+        if (path === "/api/mc/params") {
+            const callGas = BigInt(Math.min(5_000_000, Math.max(21_000, Number(q.get("callGas")) || 100_000)));
+            return json(res, 200, { ...(await mc.params(Number(q.get("chain")), callGas, q.get("activate") === "1")), callGas });
+        }
+        if (path === "/api/mc/vault") {
+            const chainId = Number(q.get("chain"));
+            const st = await mc.vaultState(chainId, String(q.get("addr") || ""));
+            return json(res, 200, { ...st, bal: fmt(st.balWei, 8), positions: chainId === 56 ? indexHoldings(st.vault, INDEX) : [] });
+        }
+        if (req.method === "POST" && path === "/api/mc/relay") {
+            if (!hit(`relay:${ip}`, 30, 600)) return json(res, 429, { error: "Too many actions. Wait a few minutes." });
+            return json(res, 200, await mc.relay(await body(req), ip));
+        }
+        return json(res, 404, { error: "not found" });
+    }
     if (path === "/api/docs") return json(res, 200, { docs: DOCS });
     if (path === "/api/stats") return json(res, 200, await stats());
     if (path === "/api/wots") return json(res, 200, wotsDemo(String(q.get("msg") || "").slice(0, 500)));
@@ -284,6 +310,15 @@ const server = http.createServer(async (req, res) => {
             return res.end(readFileSync(f));
         }
         if (["/", "/index.html", "/app", "/how", "/security", "/stats", "/docs", "/extension", "/privacy"].includes(url.pathname)) { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); return res.end(page()); }
+        const rm = url.pathname.match(/^\/rpc\/([a-z]+)$/);
+        if (rm) {   // JSON-RPC proxy for the networks set with QV_RPC_<KEY>: read calls and raw transactions, open to any origin
+            const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
+            if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+            if (!mc || req.method !== "POST") { res.writeHead(404, cors); return res.end(); }
+            const out = await mc.proxy(rm[1], await body(req), ipOf(req));
+            res.writeHead(200, { ...cors, "content-type": "application/json", "cache-control": "no-store" });
+            return res.end(JSON.stringify(out));
+        }
         if (url.pathname.startsWith("/api/")) return await api(url.pathname, req, res, url.searchParams);
         res.writeHead(404); res.end("not found");
     } catch (e) {

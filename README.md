@@ -1,6 +1,6 @@
 # Quantum Vault
 
-Quantum-resistant smart-contract wallet for BNB Smart Chain and, through the browser extension, ten more EVM networks.
+Quantum-resistant smart-contract wallet for BNB Smart Chain and ten more EVM networks.
 
 A Quantum Vault is a contract wallet that moves funds only when it receives a valid **hash-based one-time
 signature** (Winternitz OTS over keccak256). There is no ECDSA key anywhere in its authorisation, so the
@@ -46,7 +46,7 @@ implements the signer and matches the contract byte for byte.
 
 ## Multichain vaults
 
-From version 0.2.0 the browser extension creates vaults that have **one address on every supported network**:
+The website and the browser extension (from 0.2.0) create vaults that have **one address on every supported network**:
 BNB Smart Chain, Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, Avalanche C-Chain, HyperEVM, Monad,
 Robinhood Chain and Elysium ([`js/chains.mjs`](js/chains.mjs)).
 
@@ -61,9 +61,12 @@ A one-time key must never sign on two networks, so each network gets its own key
 3. **Per-network trees.** After activation the vault works exactly like a BNB Smart Chain vault, with its own
    1,024 one-time keys and rotation.
 
+A vault can also be activated ahead of its first send, from the website or the extension; the vault pays the
+one-time fee from its balance on that network.
+
 The derivation (`masterSeed`, `chainSeed` and the master-leaf table in [`js/qvault.mjs`](js/qvault.mjs)) is
-fixed; the table only grows when a network is added. Vaults created by extension 0.1.x and by the website remain
-single-network vaults on BNB Smart Chain.
+fixed; the table only grows when a network is added. Vaults created earlier (extension 0.1.x, or the website
+before multichain support) remain single-network vaults on BNB Smart Chain and keep working there.
 
 ## Deployments
 

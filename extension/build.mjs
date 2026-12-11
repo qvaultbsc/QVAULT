@@ -17,6 +17,7 @@ function bundle(target) {
     mkdirSync(`${out}lib`, { recursive: true }); mkdirSync(`${out}vendor/noble`, { recursive: true });
     writeFileSync(`${out}lib/qvault.mjs`, readFileSync(`${ROOT}js/qvault.mjs`, "utf8")
         .replace('from "@noble/hashes/sha3"', 'from "../vendor/noble/sha3.js"').replace('from "ethers"', 'from "../vendor/ethers.min.js"'));
+    writeFileSync(`${out}lib/chains.mjs`, readFileSync(`${ROOT}js/chains.mjs`, "utf8"));
     cpSync(`${NM}ethers/dist/ethers.min.js`, `${out}vendor/ethers.min.js`);
     cpSync(`${NM}ethers/LICENSE.md`, `${out}vendor/ethers.LICENSE.md`);
     for (const f of ["sha3.js", "_u64.js", "utils.js", "crypto.js"])

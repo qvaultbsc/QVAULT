@@ -17,8 +17,9 @@
             if (m.error) p.reject(Object.assign(new Error(m.error.message || "Request failed"), { code: m.error.code ?? 4001 }));
             else p.resolve(m.result);
         } else if (m.kind === "event") {
-            emit(m.event, m.data);
             if (m.event === "accountsChanged") provider.selectedAddress = m.data?.[0] || null;
+            if (m.event === "chainChanged") setChain(m.data);
+            emit(m.event, m.data);
         }
     });
 
@@ -45,6 +46,9 @@
         send(a, b) { return typeof a === "string" ? provider.request({ method: a, params: b }) : provider.sendAsync(a, b); },
         sendAsync(payload, cb) { provider.request(payload).then((result) => cb(null, { id: payload.id, jsonrpc: "2.0", result }), (err) => cb(err)); },
     };
+    // the network is chosen in the extension (or by the site through wallet_switchEthereumChain)
+    const setChain = (id) => { if (typeof id === "string" && /^0x[0-9a-f]+$/i.test(id)) { provider.chainId = id; provider.networkVersion = String(parseInt(id, 16)); } };
+    provider.request({ method: "eth_chainId" }).then(setChain, () => {});
     Object.defineProperty(window, "qvault", { value: provider, writable: false });
     if (!window.ethereum) window.ethereum = provider;   // never push another wallet aside
 

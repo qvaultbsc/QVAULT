@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Quantum Vault",
   "short_name": "QVAULT",
-  "version": "0.1.2",
-  "description": "Quantum-resistant smart-contract wallet for BNB Chain. Your 24 words are encrypted and stay on this device.",
+  "version": "0.2.0",
+  "description": "Quantum-resistant smart-contract wallet for BNB Chain, Ethereum, Base, Arbitrum and more. Your 24 words are encrypted and stay on this device.",
   "homepage_url": "https://qvault.finance",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": {
@@ -13,12 +13,12 @@
   },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["storage", "alarms"],
-  "host_permissions": ["https://qvault.finance/*", "https://bsc-dataseed.bnbchain.org/*", "https://bsc-rpc.publicnode.com/*", "https://bsc-dataseed1.defibit.io/*"],
+  "host_permissions": ["https://qvault.finance/*", "https://bsc-dataseed.bnbchain.org/*", "https://bsc-rpc.publicnode.com/*", "https://bsc-dataseed1.defibit.io/*", "https://ethereum-rpc.publicnode.com/*", "https://mainnet.base.org/*", "https://base-rpc.publicnode.com/*", "https://arb1.arbitrum.io/*", "https://arbitrum-one-rpc.publicnode.com/*", "https://mainnet.optimism.io/*", "https://optimism-rpc.publicnode.com/*", "https://polygon-bor-rpc.publicnode.com/*", "https://polygon.drpc.org/*", "https://api.avax.network/*", "https://avalanche-c-chain-rpc.publicnode.com/*", "https://rpc.hyperliquid.xyz/*", "https://rpc.monad.xyz/*"],
   "content_scripts": [
     { "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"], "js": ["content.js"], "run_at": "document_start" },
     { "matches": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"], "js": ["inpage.js"], "run_at": "document_start", "world": "MAIN" }
   ],
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data: https://qvault.finance; connect-src https://qvault.finance https://bsc-dataseed.bnbchain.org https://bsc-rpc.publicnode.com https://bsc-dataseed1.defibit.io; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data: https://qvault.finance; connect-src https://qvault.finance https://bsc-dataseed.bnbchain.org https://bsc-rpc.publicnode.com https://bsc-dataseed1.defibit.io https://ethereum-rpc.publicnode.com https://mainnet.base.org https://base-rpc.publicnode.com https://arb1.arbitrum.io https://arbitrum-one-rpc.publicnode.com https://mainnet.optimism.io https://optimism-rpc.publicnode.com https://polygon-bor-rpc.publicnode.com https://polygon.drpc.org https://api.avax.network https://avalanche-c-chain-rpc.publicnode.com https://rpc.hyperliquid.xyz https://rpc.monad.xyz; base-uri 'none'; form-action 'none'"
   }
 }

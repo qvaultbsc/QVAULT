@@ -10,7 +10,7 @@ const usd = (v) => (!isFinite(v) ? "" : v > 0 && v < 0.01 ? "<$0.01" : "$" + v.t
 const fromWei = (v, dec, d = 6) => { const s = BigInt(v).toString().padStart(dec + 1, "0"); const i = s.slice(0, -dec) || "0"; const f = s.slice(-dec).replace(/0+$/, "").slice(0, d); return f ? `${i}.${f}` : i; };
 const toWei = (str, dec) => { const m = String(str).trim().replace(",", ".").match(/^(\d*)(?:\.(\d*))?$/); if (!m || (!m[1] && !m[2])) throw new Error("Enter an amount, like 0.25"); return BigInt(m[1] || "0") * 10n ** BigInt(dec) + BigInt((m[2] || "").slice(0, dec).padEnd(dec, "0") || "0"); };
 const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
-const scan = (h) => (/^0x[0-9a-fA-F]{64}$/.test(h || "") ? `https://bscscan.com/tx/${h}` : null);
+const scan = (h) => (/^0x[0-9a-fA-F]{64}$/.test(h || "") && STATE?.chain?.explorer ? `${STATE.chain.explorer}/tx/${h}` : null);
 
 async function bg(type, data) {
     const r = await chrome.runtime.sendMessage({ type, data });
@@ -23,6 +23,15 @@ const view = (html) => { app.innerHTML = html; app.scrollTop = 0; };
 const busy = (btn, label) => { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = label; };
 const unbusy = (btn) => { btn.disabled = false; btn.textContent = btn.dataset.label || btn.textContent; };
 const bnbIcon = (cls = "tok") => `<svg class="${cls}" role="img" aria-label="BNB"><use href="#bnbmark"/></svg>`;
+/* a network badge: the BNB mark, or the network's initials on its color */
+const NET_STYLE = { eth: ["#627EEA", "E"], base: ["#0052FF", "B"], arb: ["#28A0F0", "A"], op: ["#FF0420", "OP"], polygon: ["#8247E5", "P"], avax: ["#E84142", "A"],
+    hype: ["#50D2C1", "H"], monad: ["#836EF9", "M"], rh: ["#B5E000", "R"], elysium: ["#9B6BFF", "E"] };
+const netIcon = (c, cls = "tok") => {
+    if (!c || c.key === "bsc") return bnbIcon(cls);
+    const [bg, t] = NET_STYLE[c.key] || ["#556", c.name.slice(0, 1)];
+    return `<span class="${cls} netdot" role="img" aria-label="${esc(c.name)}" style="background:${bg}">${esc(t)}</span>`;
+};
+const SYM = () => STATE?.chain?.symbol || "BNB";
 const tokIcon = (ca, sym) => `<img class="tok" src="${API}/api/logo/${esc(ca)}" alt="" data-initial="${esc((sym || "?").replace(/^\$/, "").slice(0, 1).toUpperCase())}">`;
 document.addEventListener("error", (e) => { const img = e.target; if (img?.tagName === "IMG" && img.classList.contains("tok")) { const d = document.createElement("span"); d.className = "tok ph"; d.textContent = img.dataset.initial || "?"; img.replaceWith(d); } }, true);
 const titlebar = (title, back) => `<div class="titlebar"><button class="icon-btn" data-back="${back}" aria-label="Back"><svg><use href="#i-back"/></svg></button><h2>${esc(title)}</h2></div>`;
@@ -51,7 +60,7 @@ const screens = {
     welcome() {
         view(`<div class="pad grow stack" data-u="c16">
             <svg class="logo spin"><use href="#atom"/></svg>
-            <div class="center stack" data-u="g6"><h1>Quantum Vault</h1><div class="muted">A quantum-resistant smart-contract wallet for BNB Chain. Your 24 words stay on this device.</div></div>
+            <div class="center stack" data-u="g6"><h1>Quantum Vault</h1><div class="muted">A quantum-resistant smart-contract wallet for BNB Chain, Ethereum, Base, Arbitrum and more. Your 24 words stay on this device.</div></div>
           </div>
           <div class="foot stack"><button class="primary" id="new">Create a new vault</button><button id="imp">I already have 24 words</button></div>`);
         $("#new").onclick = () => screens.password("create");
@@ -101,7 +110,7 @@ const screens = {
         $("#again").onclick = () => screens.words(ws.join(" "), password);
         $("#go").onclick = async () => {
             if (pick.some((i, k) => $(`#c${k}`).value.trim().toLowerCase() !== ws[i])) return toast("Those words don't match your paper.");
-            screens.working("Creating your vault", "Building 1,024 one-time keys on this device, then deploying your vault on BNB Chain.");
+            screens.working("Creating your vault", "Building your quantum-resistant keys on this device. This takes a few seconds.");
             try { await bg("createConfirm", { password }); STATE = await bg("state"); toast(`${STATE.name} created`); screens.home(); }
             catch (e) { toast(e.message, 6000); screens.check(ws, password); }
         };
@@ -115,7 +124,7 @@ const screens = {
             ${add ? `<div class="muted">It joins your other vaults and uses the same password.</div>` : `<input type="password" id="p1" placeholder="New password (8+ characters)" autocomplete="new-password">
             <input type="password" id="p2" placeholder="Confirm password" autocomplete="new-password">
             <div class="muted">The words are encrypted with this password and stay on this device.</div>
-            ${STATE?.locked && STATE?.vaults?.length > 1 ? `<div class="note warn">This resets Quantum Vault on this device: your other ${STATE.vaults.length - 1} vault(s) are removed from it (their funds stay on BNB Chain). Add them again later with their 24 words.</div>` : ""}`}
+            ${STATE?.locked && STATE?.vaults?.length > 1 ? `<div class="note warn">This resets Quantum Vault on this device: your other ${STATE.vaults.length - 1} vault(s) are removed from it (their funds stay where they are). Add them again later with their 24 words.</div>` : ""}`}
           </div>
           <div class="foot"><button class="primary" id="go" data-u="full">${add ? "Import" : "Restore"}</button></div>`);
         $("#w").focus();
@@ -129,7 +138,10 @@ const screens = {
                 if (a !== b) return toast("The passwords don't match.");
             }
             screens.working(add ? "Importing your vault" : "Restoring your vault", "Rebuilding your keys on this device. This takes a few seconds.");
-            try { await bg("import", { words, password: a, reset: !add && !!STATE?.hasVault }); STATE = await bg("state"); toast(`${STATE.name} ${add ? "imported" : "restored"}`); screens.home(); }
+            try {
+                const r = await bg("import", { words, password: a, reset: !add && !!STATE?.hasVault }); STATE = await bg("state");
+                toast(r.classic ? `${STATE.name} ${add ? "imported" : "restored"}, with its classic BNB Chain vault` : `${STATE.name} ${add ? "imported" : "restored"}`, r.classic ? 6000 : 3500); screens.home();
+            }
             catch (e) { toast(e.message, 6000); screens.importWords(); }
         };
     },
@@ -159,7 +171,7 @@ const screens = {
         STATE = await bg("state");
         view(`<div class="top"><svg class="mark"><use href="#atom"/></svg>
             <button class="acct" id="acct" title="Switch vault">${avatar(STATE.vault, "av sm")}<span class="an">${esc(STATE.name)}</span><span class="caret">▾</span></button>
-            <span class="net">${bnbIcon("")}BNB Chain</span>
+            <button class="net" id="net" title="Switch network">${netIcon(STATE.chain, "")}<span>${esc(STATE.chain.name)}</span><span class="caret">▾</span></button>
             <button class="icon-btn" id="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button></div>
           <div class="hero"><button class="addr" id="addr" title="Copy vault address">${esc(short(STATE.vault))} <svg width="12" height="12"><use href="#i-copy"/></svg></button><div class="total" id="total">…</div><div class="sub" id="sub"></div></div>
           <div class="actions">
@@ -171,34 +183,75 @@ const screens = {
           <div class="tabs"><button class="tab ${tab === "tokens" ? "on" : ""}" data-tab="tokens">Tokens</button><button class="tab ${tab === "activity" ? "on" : ""}" data-tab="activity">Activity</button></div>
           <div class="list grow" id="list"><div class="empty">Loading…</div></div>`);
         $("#acct").onclick = () => screens.accounts();
+        $("#net").onclick = () => screens.networks();
         $("#addr").onclick = () => copy(STATE.vault, "Vault address");
         $("#settings").onclick = () => screens.settings();
         $("#send").onclick = () => screens.send();
         $("#recv").onclick = () => screens.receive();
-        $("#scan").onclick = () => chrome.tabs.create({ url: `https://bscscan.com/address/${STATE.vault}` });
+        $("#scan").onclick = () => (STATE.chain.explorer ? chrome.tabs.create({ url: `${STATE.chain.explorer}/address/${STATE.vault}` }) : toast(`${STATE.chain.name} has no explorer link yet.`));
         app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => screens.home(b.dataset.tab)));
-        try { OV = await bg("overview"); } catch (e) { $("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-        const px = OV.bnbUsd || 0;
+        try { OV = await bg("overview"); } catch (e) { $("#list").innerHTML = `<div class="empty">${esc(e.message)}</div>`; $("#total").textContent = "—"; return; }
+        const C = OV.chain, sym = C.symbol;
+        if (OV.unsupported) {
+            $("#total").textContent = "—"; $("#sub").textContent = "";
+            $("#send").disabled = true;
+            $("#keys").innerHTML = `<svg><use href="#i-shield"/></svg><span>${esc(STATE.name)} is a classic vault</span>`;
+            $("#list").innerHTML = `<div class="note warn" data-u="mx">Classic vaults work on BNB Chain only. Switch back to BNB Chain, or add a multichain vault (+ Add vault) to use ${esc(C.name)}. A new vault has one address on every network.</div>`;
+            return;
+        }
+        const px = OV.usdPrice || 0;
         const toks = (OV.positions || []).map((r) => ({ ...r, usd: r.mc_usd && r.supply ? (r.amt * r.mc_usd) / r.supply : null }));
         const total = Number(OV.bal) * px + toks.reduce((a, t) => a + (t.usd || 0), 0);
-        $("#total").textContent = px ? usd(total) : `${nf(OV.bal)} BNB`;
-        $("#sub").innerHTML = `${bnbIcon("")} ${esc(nf(OV.bal, 6))} BNB`;
-        $("#keys").innerHTML = `<svg><use href="#i-shield"/></svg><span><b>${nf(OV.keysLeft, 0)}</b> quantum-safe keys left${OV.keysLeft <= 8 ? ", switching to a fresh set" : ""}</span>`;
-        if (OV.direct) $("#keys").insertAdjacentHTML("afterend", `<div class="note warn" data-u="mx">qvault.finance is unreachable. Balances come straight from BNB Chain, and sends go out from your gas wallet (Settings).</div>`);
+        $("#total").textContent = px ? usd(total) : `${nf(OV.bal)} ${sym}`;
+        $("#sub").innerHTML = `${netIcon(C, "")} ${esc(nf(OV.bal, 6))} ${esc(sym)}`;
+        $("#keys").innerHTML = OV.multi && !OV.exists
+            ? `<svg><use href="#i-shield"/></svg><span>Ready on ${esc(C.name)}: your first send here activates the vault</span>`
+            : `<svg><use href="#i-shield"/></svg><span><b>${nf(OV.keysLeft, 0)}</b> quantum-safe keys left${OV.keysLeft <= 8 ? ", switching to a fresh set" : ""}</span>`;
+        if (OV.direct) $("#keys").insertAdjacentHTML("afterend", `<div class="note warn" data-u="mx">qvault.finance is unreachable. Balances come straight from ${esc(C.name)}, and sends go out from your gas wallet (Settings).</div>`);
         if (tab === "tokens") {
-            $("#list").innerHTML = `<div class="item">${bnbIcon()}<div class="meta"><div class="name">BNB</div><div class="small">BNB Chain</div></div>
+            $("#list").innerHTML = `<div class="item">${netIcon(C)}<div class="meta"><div class="name">${esc(sym)}</div><div class="small">${esc(C.name)}</div></div>
                 <div class="right">${esc(nf(OV.bal, 6))}<div class="small">${px ? usd(Number(OV.bal) * px) : ""}</div></div></div>`
               + toks.map((t) => `<button class="item" data-send="${esc(t.token)}">${tokIcon(t.token, t.symbol)}<div class="meta"><div class="name">${esc(t.symbol || short(t.token))}</div><div class="small">${esc(t.name || "")}</div></div>
                 <div class="right">${esc(nf(t.amt, 2))}<div class="small">${t.usd != null ? usd(t.usd) : ""}</div></div></button>`).join("")
-              + (toks.length ? "" : `<div class="empty">Tokens you receive show up here.</div>`);
+              + (toks.length ? "" : `<div class="empty">Tokens you receive on ${esc(C.name)} show up here.</div>`)
+              + `<button class="ghost" id="addtok" data-u="mx">+ Add a token</button>`;
             app.querySelectorAll("[data-send]").forEach((b) => (b.onclick = () => screens.send(b.dataset.send)));
+            $("#addtok").onclick = () => screens.addToken();
         } else {
             const acts = await bg("activity");
             $("#list").innerHTML = acts.length ? acts.map((a) => `<div class="item"><span class="st ${a.ok ? "ok" : "bad"}">${a.ok ? "✓" : "✕"}</span>
                 <div class="meta"><div class="name" data-u="w5">${esc(a.label)}</div><div class="small">${ago(a.t)}${a.key ? ` · key #${a.key}` : ""}</div></div>
-                ${scan(a.hash) ? `<a href="${scan(a.hash)}" target="_blank" rel="noopener" class="small">BscScan</a>` : ""}</div>`).join("")
-              : `<div class="empty">Your sends appear here, each with a BscScan link.</div>`;
+                ${scan(a.hash) ? `<a href="${scan(a.hash)}" target="_blank" rel="noopener" class="small">Explorer</a>` : ""}</div>`).join("")
+              : `<div class="empty">Your sends on ${esc(C.name)} appear here, each with an explorer link.</div>`;
         }
+    },
+
+    /* ── network switcher (MetaMask style): one address on every network for multichain vaults ── */
+    async networks() {
+        STATE = await bg("state");
+        const classic = STATE.kind !== "multi";
+        view(`${titlebar("Networks", "home")}
+          ${classic ? `<div class="note warn" data-u="mx">${esc(STATE.name)} is a classic vault: BNB Chain only. Multichain vaults have one address on all of these networks.</div>` : ""}
+          <div class="list grow">${STATE.chains.map((c) => `<button class="item${c.id === STATE.chain.id ? " on" : ""}" data-net="${c.id}">${netIcon(c)}
+              <div class="meta"><div class="name">${esc(c.name)}</div><div class="small">${esc(c.symbol)}</div></div>
+              <div class="right">${c.id === STATE.chain.id ? "✓" : classic && c.id !== 56 ? `<span class="small">BNB only</span>` : ""}</div></button>`).join("")}</div>`);
+        app.querySelectorAll("[data-net]").forEach((b) => (b.onclick = async () => {
+            try { await bg("setChain", { chainId: Number(b.dataset.net) }); STATE = await bg("state"); toast(`Switched to ${STATE.chain.name}`); screens.home(); } catch (e) { toast(e.message); }
+        }));
+    },
+    addToken() {
+        view(`${titlebar("Add a token", "home")}
+          <div class="pad stack grow">
+            <div class="muted">Paste the token's contract address on <b>${esc(STATE.chain.name)}</b>. It's listed for this vault on this network.</div>
+            <input id="ca" placeholder="Token address (0x…)" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="foot"><button class="primary" id="go" data-u="full">Add token</button></div>`);
+        $("#ca").focus();
+        $("#go").onclick = async () => {
+            const ca = $("#ca").value.trim(); if (!isAddr(ca)) return toast("Enter a token address (0x…)");
+            const btn = $("#go"); busy(btn, "Checking…");
+            try { await bg("addToken", { ca }); toast("Token added"); screens.home(); } catch (e) { toast(e.message, 5000); unbusy(btn); }
+        };
     },
 
     /* ── vault switcher: every vault on this device, MetaMask style ── */
@@ -208,7 +261,7 @@ const screens = {
         view(`${titlebar("Your vaults", "home")}
           <div class="list grow" id="vl">${STATE.vaults.map((v) => `<div class="item vrow${v.vault.toLowerCase() === STATE.vault.toLowerCase() ? " on" : ""}">
               <button class="vpick" data-v="${esc(v.vault)}">${avatar(v.vault)}<div class="meta"><div class="name">${esc(v.name)}</div><div class="small">${esc(short(v.vault))}</div></div>
-              <div class="right" data-bal="${esc(v.vault.toLowerCase())}">…<div class="small">BNB</div></div></button>
+              <div class="right" data-bal="${esc(v.vault.toLowerCase())}">…<div class="small">${esc(SYM())}</div></div></button>
               <button class="icon-btn edit" data-ren="${esc(v.vault)}" aria-label="Rename">✎</button></div>`).join("")}</div>
           <div class="foot stack"><div class="muted center">${n} of ${STATE.max} vaults</div>
             <button class="primary" id="add"${full ? " disabled" : ""}>${full ? "10 vaults: remove one to add more" : "+ Add vault"}</button></div>`);
@@ -218,7 +271,7 @@ const screens = {
         }));
         app.querySelectorAll("[data-ren]").forEach((b) => (b.onclick = () => screens.rename(b.dataset.ren)));
         $("#add").onclick = () => screens.addVault();
-        bg("vaultBalances").then((m) => { for (const [a, w] of Object.entries(m)) { const el = app.querySelector(`[data-bal="${a}"]`); if (el) el.innerHTML = `${esc(nf(fromWei(w, 18, 6), 4))}<div class="small">BNB</div>`; } }).catch(() => {});
+        bg("vaultBalances").then((m) => { for (const [a, w] of Object.entries(m)) { const el = app.querySelector(`[data-bal="${a}"]`); if (el) el.innerHTML = w == null ? `<div class="small">BNB Chain only</div>` : `${esc(nf(fromWei(w, 18, 6), 4))}<div class="small">${esc(SYM())}</div>`; } }).catch(() => {});
     },
     rename(vault) {
         const v = STATE.vaults.find((x) => x.vault.toLowerCase() === vault.toLowerCase());
@@ -230,7 +283,7 @@ const screens = {
     addVault() {
         view(`${titlebar("Add a vault", "accounts")}
           <div class="pad grow stack" data-u="c16"><svg class="logo"><use href="#atom"/></svg>
-            <div class="center stack" data-u="g6"><h2>One more vault</h2><div class="muted">Each vault has its own 24 words and address. They all open with your password, and you switch between them at the top.</div></div></div>
+            <div class="center stack" data-u="g6"><h2>One more vault</h2><div class="muted">Each vault has its own 24 words and one address on every network. They all open with your password, and you switch between them at the top.</div></div></div>
           <div class="foot stack"><button class="primary" id="new">Create a new vault</button><button id="imp">Import with 24 words</button></div>`);
         $("#new").onclick = async () => { try { const { words } = await bg("create"); screens.words(words, null); } catch (e) { toast(e.message); } };
         $("#imp").onclick = () => screens.importWords();
@@ -240,10 +293,14 @@ const screens = {
         if (!STATE?.vault) STATE = await bg("state");
         view(`${titlebar("Receive", "home")}
           <div class="pad stack grow">
-            <div class="note info">Send <b>BNB</b> or any <b>BEP-20 token</b> on <b>BNB Smart Chain</b> to this address. It's a smart-contract address: wallets and exchanges send to it like any other.</div>
+            ${STATE.kind === "multi"
+                ? `<div class="note info">Send <b>${esc(STATE.chain.symbol)}</b> or any token on <b>${esc(STATE.chain.name)}</b> to this address. It's the same address on every network Quantum Vault supports, so funds sent on any of them arrive safely.</div>`
+                : `<div class="note info">Send <b>BNB</b> or any <b>BEP-20 token</b> on <b>BNB Smart Chain</b> to this address. It's a smart-contract address: wallets and exchanges send to it like any other.</div>`}
             <div class="origin" data-u="addr">${esc(STATE.vault)}</div>
             <button class="primary" id="cp">Copy address</button>
-            <div class="note warn">Don't send from other networks (Ethereum, Base, Arbitrum…). Funds sent there to this address can't be recovered.</div>
+            ${STATE.kind === "multi"
+                ? `<div class="note warn">Only networks in the network list. On any other network, nobody can move funds sent to this address.</div>`
+                : `<div class="note warn">This classic vault is on BNB Chain only. Don't send from other networks (Ethereum, Base, Arbitrum…): funds sent there to this address can't be recovered.</div>`}
           </div>`);
         $("#cp").onclick = () => copy(STATE.vault, "Address");
     },
@@ -251,8 +308,8 @@ const screens = {
     async send(preToken = "") {
         view(`${titlebar("Send", "home")}<div class="pad"><div class="empty">Loading…</div></div>`);
         try { [OV, FEES] = await Promise.all([bg("overview"), bg("fees")]); } catch (e) { return toast(e.message); }
-        const px = OV.bnbUsd || 0;
-        const assets = [{ id: "bnb", symbol: "BNB", decimals: 18, balWei: BigInt(OV.balWei), fee: BigInt(FEES.bnb) },
+        const px = OV.usdPrice || 0, C = OV.chain, sym = C.symbol;
+        const assets = [{ id: "bnb", symbol: sym, decimals: 18, balWei: BigInt(OV.balWei), fee: BigInt(FEES.native) },
             ...(OV.positions || []).map((r) => ({ id: r.token, symbol: r.symbol || short(r.token), decimals: null, balWei: null, fee: BigInt(FEES.token) }))];
         let sel = (preToken && assets.find((a) => a.id.toLowerCase() === preToken.toLowerCase())) || assets[0];
         const loadTok = async (a) => { if (a.id === "bnb" || a.decimals != null) return; const t = await bg("tokeninfo", { ca: a.id }); a.symbol = t.symbol || a.symbol; a.decimals = t.decimals; a.balWei = BigInt(t.bal); };
@@ -269,7 +326,7 @@ const screens = {
           <div class="foot"><button class="primary" id="next" data-u="full">Review</button></div>`);
         const drawAssets = () => {
             $("#assets").innerHTML = assets.map((a) => `<button type="button" role="radio" aria-checked="${a === sel}" class="item asset${a === sel ? " on" : ""}" data-a="${esc(a.id)}">
-                ${a.id === "bnb" ? bnbIcon() : tokIcon(a.id, a.symbol)}<div class="meta"><div class="name">${esc(a.symbol)}</div></div>
+                ${a.id === "bnb" ? netIcon(C) : tokIcon(a.id, a.symbol)}<div class="meta"><div class="name">${esc(a.symbol)}</div></div>
                 <div class="right">${a.balWei == null ? "…" : esc(nf(fromWei(a.balWei, a.decimals, 6), 6))}<div class="small">${a.id === "bnb" && px ? usd(Number(fromWei(a.balWei, 18, 18)) * px) : ""}</div></div></button>`).join("");
         };
         $("#assets").onclick = (e) => { const b = e.target.closest("[data-a]"); if (b) pick(b.dataset.a); };
@@ -278,9 +335,10 @@ const screens = {
             const d = sel.decimals;
             $("#facts").innerHTML = sel.balWei == null ? `<div><span>Balance</span><b>…</b></div>` :
                 `<div><span>Available</span><b>${fromWei(sel.balWei, d)} ${esc(sel.symbol)}${sel.id === "bnb" && px ? ` (≈ ${usd(Number(fromWei(sel.balWei, 18, 18)) * px)})` : ""}</b></div>
-                 <div><span>Network fee</span><b>${fromWei(fee, 18)} BNB${px ? ` (≈ ${usd(Number(fromWei(fee, 18, 18)) * px)})` : ""}</b></div>
+                 <div><span>Network fee</span><b>${fromWei(fee, 18)} ${esc(sym)}${px ? ` (≈ ${usd(Number(fromWei(fee, 18, 18)) * px)})` : ""}</b></div>
                  <div class="hl"><span>You can send up to</span><b>${fromWei(max, d)} ${esc(sel.symbol)}</b></div>
-                 ${sel.id !== "bnb" && bnbBal < fee ? `<div class="note bad" data-u="block">Add a little BNB to pay the network fee.</div>` : ""}`;
+                 ${FEES.activate ? `<div class="note info" data-u="block">Your first send on ${esc(C.name)} also activates the vault here. That is part of this fee, once.</div>` : ""}
+                 ${sel.id !== "bnb" && bnbBal < fee ? `<div class="note bad" data-u="block">Add a little ${esc(sym)} to pay the network fee.</div>` : ""}`;
             let v = null; try { v = sel.id === "bnb" && $("#amt").value ? Number(fromWei(toWei($("#amt").value, 18), 18, 18)) : null; } catch { v = null; }
             $("#amtUsd").textContent = v && px ? `≈ ${usd(v * px)}` : "";
         };
@@ -309,11 +367,11 @@ const screens = {
             let v; try { v = toWei($("#amt").value, sel.decimals); } catch (e) { return toast(e.message); }
             if (v <= 0n) return toast("Enter an amount above 0.");
             if (v > maxOf(sel)) return toast(`You can send up to ${fromWei(maxOf(sel), sel.decimals)} ${sel.symbol}.`);
-            screens.review({ asset: sel, to, value: v, px });
+            screens.review({ asset: sel, to, value: v, px, C });
         };
     },
 
-    review({ asset, to, value, px }) {
+    review({ asset, to, value, px, C }) {
         const amt = fromWei(value, asset.decimals);
         const usdAmt = asset.id === "bnb" && px ? usd(Number(fromWei(value, 18, 18)) * px) : "";
         view(`${titlebar("Review", "send")}
@@ -321,7 +379,8 @@ const screens = {
             <div class="review-amt"><div class="muted">You're sending</div><div class="big">${esc(amt)} ${esc(asset.symbol)}</div><div class="muted">${usdAmt}</div></div>
             <div class="facts">
               <div><span>To</span><b>${esc(to)}</b></div>
-              <div><span>Network fee</span><b>${fromWei(asset.fee, 18)} BNB${px ? ` (≈ ${usd(Number(fromWei(asset.fee, 18, 18)) * px)})` : ""}</b></div>
+              <div><span>Network</span><b>${esc(C.name)}</b></div>
+              <div><span>Network fee</span><b>${fromWei(asset.fee, 18)} ${esc(C.symbol)}${px ? ` (≈ ${usd(Number(fromWei(asset.fee, 18, 18)) * px)})` : ""}</b></div>
               <div><span>Signed with</span><b>one-time key #${OV.nextLeaf + 1}</b></div>
             </div>
             <div class="note info">Signed on this device with a quantum-resistant one-time key. The relayer can only deliver exactly this transfer.</div>
@@ -346,7 +405,7 @@ const screens = {
 
     result(ok, text, hash, kept) {
         view(`<div class="pad grow"><div class="done"><div class="ring ${ok ? "ok" : "bad"}">${ok ? "✓" : "✕"}</div><h2>${esc(text)}</h2>
-            ${scan(hash) ? `<a href="${scan(hash)}" target="_blank" rel="noopener">View on BscScan</a>` : ""}
+            ${scan(hash) ? `<a href="${scan(hash)}" target="_blank" rel="noopener">View on the explorer</a>` : ""}
             ${!ok && kept ? `<div class="muted">Nothing was sent, and your one-time key wasn't used.</div>` : ""}</div></div>
           <div class="foot"><button class="primary" id="done" data-u="full">Done</button></div>`);
         $("#done").onclick = () => screens.home(ok ? "activity" : "tokens");
@@ -375,9 +434,9 @@ const screens = {
         bg("gasWallet").then((g) => {
             if (!g.address) { $("#gas").textContent = "Your gas wallet is created the next time you unlock."; return; }
             const bal = fromWei(g.bal, 18);
-            $("#gas").innerHTML = `If qvault.finance is ever down, your sends go out from this small wallet and your vault pays the gas back each time. Keep about 0.001 BNB in it.
+            $("#gas").innerHTML = `If qvault.finance is ever down, your sends go out from this small wallet and your vault pays the gas back each time. It has the same address on every network: keep a little of each network's coin in it where you use Quantum Vault.
               <div class="origin" data-u="mt6"><span class="grow">${esc(g.address)}</span><button class="ghost" id="cpGas">Copy</button></div>
-              <div data-u="mt6">Balance: <b>${esc(bal)} BNB</b>${BigInt(g.bal) > 0n ? ` <button class="ghost" id="sweep">Move it to the vault</button>` : ""}</div>`;
+              <div data-u="mt6">Balance on ${esc(g.chain.name)}: <b>${esc(bal)} ${esc(g.chain.symbol)}</b>${BigInt(g.bal) > 0n ? ` <button class="ghost" id="sweep">Move it to the vault</button>` : ""}</div>`;
             $("#relay").value = g.relay;
             $("#cpGas").onclick = () => copy(g.address, "Gas wallet address");
             $("#sweep")?.addEventListener("click", async () => { try { await bg("sweepGas"); toast("Sent to your vault"); screens.settings(); } catch (e) { toast(e.message); } });
@@ -393,8 +452,8 @@ const screens = {
         });
         const last = STATE.vaults.length <= 1;
         $("#remove").onclick = () => screens.askPassword(`Remove ${STATE.name}`, last
-            ? "The vault and its funds stay on BNB Chain. You'll need your 24 words to open it again. Move any BNB out of the gas wallet first: it is removed too."
-            : "Only this vault is removed from this device. Its funds stay on BNB Chain, and your other vaults stay here. You'll need its 24 words to add it again.", async (password) => {
+            ? "The vault and its funds stay on-chain. You'll need your 24 words to open it again. Move any coins out of the gas wallet first: it is removed too."
+            : "Only this vault is removed from this device. Its funds stay on-chain, and your other vaults stay here. You'll need its 24 words to add it again.", async (password) => {
             const r = await bg("removeVault", { vault: STATE.vault, password }); STATE = await bg("state"); toast("Removed from this device");
             r.left ? screens.home() : screens.welcome();
         }, "Remove");
@@ -421,14 +480,16 @@ const screens = {
                 <div class="note info">The site will see your vault address and balances. It can't move anything without asking you here first.</div></div>
               <div class="foot row"><button id="no">Reject</button><button class="primary" id="yes">Connect</button></div>`);
         } else {
-            let px = 0; try { px = (await bg("overview")).bnbUsd || 0; } catch { /* no price */ }
+            const C = req.chain || STATE.chain;
+            let px = 0; try { const o = await bg("overview"); if (o.chain?.id === C.id) px = o.usdPrice || 0; } catch { /* no price */ }
             const value = BigInt(req.tx.value || 0);
             const data = req.tx.data || "0x";
             view(`<div class="pad stack grow" data-u="g12">
                 <h2>Transaction request</h2>
                 <div class="origin">${esc(req.origin)}</div>
-                <div class="review-amt"><div class="big">${esc(fromWei(value, 18))} BNB</div><div class="muted">${px ? usd(Number(fromWei(value, 18, 18)) * px) : ""}</div></div>
+                <div class="review-amt"><div class="big">${esc(fromWei(value, 18))} ${esc(C.symbol)}</div><div class="muted">${px ? usd(Number(fromWei(value, 18, 18)) * px) : ""}</div></div>
                 <div class="facts">
+                  <div><span>Network</span><b>${esc(C.name)}</b></div>
                   <div><span>To</span><b>${esc(req.tx.to)}</b></div>
                   <div><span>Action</span><b>${data === "0x" ? "Transfer" : `Contract call ${esc(data.slice(0, 10))}`}</b></div>
                   <div><span>Network fee</span><b id="fee">Estimating…</b></div>
@@ -437,7 +498,7 @@ const screens = {
               <div class="foot row"><button id="no">Reject</button><button class="primary" id="yes">Approve</button></div>`);
             bg("estimate", { id }).then((e) => {
                 if (!e) return;
-                if (e.ok) $("#fee").textContent = `${fromWei(e.fee, 18)} BNB${px ? ` (≈ ${usd(Number(fromWei(e.fee, 18, 18)) * px)})` : ""}`;
+                if (e.ok) $("#fee").textContent = `${fromWei(e.fee, 18)} ${C.symbol}${px ? ` (≈ ${usd(Number(fromWei(e.fee, 18, 18)) * px)})` : ""}${e.activate ? ", includes activation" : ""}`;
                 else { $("#fee").textContent = "Unknown"; $("#warn").innerHTML = `<div class="note bad">This transaction is likely to fail: ${esc(e.reason)}</div>`; }
             });
         }

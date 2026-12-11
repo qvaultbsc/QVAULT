@@ -344,6 +344,19 @@
   .answer b { display: block; font: 600 15px/1.35 var(--display); margin-bottom: 8px; letter-spacing: .5px; color: #bff5dd; }
   .answer p { margin: 0; color: #c2c7da; font-size: 14.5px; }
   .answer a { color: var(--qubit); }
+  /* multichain: network picker and per-network status */
+  .netpick { display: inline-flex; align-items: center; gap: 8px; min-height: 0; padding: 7px 12px; border-radius: 999px; font: 600 12.5px var(--sans); letter-spacing: 0; margin: 4px 0 2px; }
+  .netpick img, .chainico { width: 18px; height: 18px; border-radius: 50%; }
+  .balance .chainico { width: 26px; height: 26px; margin-right: 8px; vertical-align: -3px; }
+  .netlist { display: flex; flex-direction: column; gap: 6px; max-height: 56vh; overflow: auto; margin: 10px 0; }
+  .netrow { flex: 0 0 auto; display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 12px; text-align: left; min-height: 0; font: 13px var(--sans); letter-spacing: 0; cursor: pointer; background: none; }
+  .netrow.on { border-color: var(--gold, #E3B565); }
+  .netrow img { width: 26px; height: 26px; border-radius: 50%; }
+  .netrow .ns { font-size: 11.5px; opacity: .75; }
+  .netrow .ns.ok { color: #3DDC97; opacity: 1; }
+  .netrow .nb { text-align: right; font: 12.5px var(--mono, monospace); }
+  .netrow .mini { margin-left: 0; }
+  .infoline { margin-top: 10px; font-size: 13px; opacity: .85; }
 </style>
 </head>
 <body>
@@ -356,7 +369,7 @@
       <span class="brand-name">QVAULT<small>Quantum Vault</small></span>
     </a>
     <span class="net" id="net">connecting</span>
-    <span class="social"><a class="gh" href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a><a class="gh" href="https://x.com/qvaultfinance" target="_blank" rel="noopener" title="Quantum Vault on X (@qvaultfinance)" aria-label="Quantum Vault on X"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
+    <span class="social"><a class="gh" href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener" title="Source code on GitHub" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a><a class="gh" href="https://x.com/qvaultfi" target="_blank" rel="noopener" title="Quantum Vault on X (@qvaultfi)" aria-label="Quantum Vault on X"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></span>
     <div class="meta"><span><i></i>block <b id="blk">…</b></span><span class="withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><b id="px">…</b></span></div>
   </div>
   <nav class="tabs" aria-label="Pages">
@@ -597,7 +610,8 @@
         <div class="hud">
           <h3>Vault <span id="vaultNet">Smart-contract wallet</span></h3>
           <div class="vaultaddr" id="vaultAddr" title="Copy address"></div>
-          <div class="balance withbnb"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg><span id="bal">0.0000</span></div>
+          <button class="netpick" id="btnNet" style="display:none" title="Switch network"></button>
+          <div class="balance withbnb"><span id="balIco"><svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg></span><span id="bal">0.0000</span></div>
           <div class="muted nousd" id="balUsd"></div>
           <div class="row actions">
             <button class="gold" id="btnDeposit">Deposit</button>
@@ -608,6 +622,7 @@
             <button id="btnClose">Remove from list</button>
           </div>
           <div class="warnline" id="lowKeys" style="display:none"></div>
+          <div class="infoline" id="netInfo" style="display:none"></div>
         </div>
         <div class="hud">
           <h3>Signing keys <span>Set <b id="epoch">1</b></span></h3>
@@ -642,7 +657,7 @@
           <span class="store soon">Firefox Add-ons <small>in review</small></span>
         </div>
         <p class="muted">Until the store listings are live, install it by hand:</p>
-        <div class="row" style="max-width:560px"><a class="btn gold" href="/download/quantum-vault-chromium-0.2.1.zip">Download for Chrome, Edge, Brave, Opera</a><a class="btn" href="/download/quantum-vault-firefox-0.2.1.zip">Download for Firefox</a></div>
+        <div class="row" style="max-width:560px"><a class="btn gold" href="/download/quantum-vault-chromium-0.2.2.zip">Download for Chrome, Edge, Brave, Opera</a><a class="btn" href="/download/quantum-vault-firefox-0.2.2.zip">Download for Firefox</a></div>
       </div>
       <div class="shots"><img src="/img/ext-home.png" alt="Quantum Vault extension: balance, send and receive" width="360" height="600"><img src="/img/ext-send.png" alt="Sending from the extension" width="360" height="600"></div>
     </div>
@@ -895,7 +910,7 @@
     <div>Factory <code id="fFactory">–</code></div>
     <div>Vault code <code id="fImpl">–</code></div>
     <div>Relayer <code id="fRelayer">–</code></div>
-    <div>Quantum Vault (QVAULT) contracts are not audited yet. Use small amounts. <a href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener">Source code</a> · <a href="https://x.com/qvaultfinance" target="_blank" rel="noopener">X @qvaultfinance</a> · <a href="/privacy" data-link>Privacy</a></div>
+    <div>Quantum Vault (QVAULT) contracts are not audited yet. Use small amounts. <a href="https://github.com/qvaultbsc/QVAULT" target="_blank" rel="noopener">Source code</a> · <a href="https://x.com/qvaultfi" target="_blank" rel="noopener">X @qvaultfi</a> · <a href="/privacy" data-link>Privacy</a></div>
   </footer>
 </div>
 
@@ -1101,7 +1116,12 @@ const Sign = (() => {
   };
 })();
 
-const txLink = (hash, label = "View on BscScan") => (/^0x[0-9a-fA-F]{64}$/.test(hash || "") ? `<a href="https://bscscan.com/tx/${hash}" target="_blank" rel="noopener">${label}</a>` : "");
+const txLink = (hash, label = null) => {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(hash || "")) return "";
+  const c = (typeof curChain === "function" && VS?.multi) ? curChain() : null;
+  const base = c ? c.explorer : "https://bscscan.com";
+  return base ? `<a href="${base}/tx/${hash}" target="_blank" rel="noopener">${label || (c && c.id !== 56 ? "View on the explorer" : "View on BscScan")}</a>` : "";
+};
 function feed(ok, text, extra, hash) {
   const el = $("feed");
   el.querySelector(".empty")?.remove();
@@ -1214,6 +1234,24 @@ const roomFor = (v = null) => (v && isKnown(v)) || VL.length < MAX_VAULTS;
 const fullMsg = () => `This browser keeps up to ${MAX_VAULTS} vaults. Remove one from the list first.`;
 let VS = null;                // live vault state
 const keyKey = (v) => `qv.keys.${v.toLowerCase()}`;   // which one-time keys this browser signed with (public digests only)
+/* multichain vaults: one address on every network; each network has its own one-time keys, set up by the first send there */
+const MC = { factory: "0xF17a7875F0F64DC77986C7d49046B4F8D43759B3", impl: "0xB04C5E22AE88D60756c8b3f65CBc9874473EE8F5" };
+let CHAINS = [];              // from /api/mc/chains
+let NET = Number(LS.get("qv.chain")) || 56;
+let PXS = { at: 0, map: {} }; // USD per network's coin
+const GAS_LOGO = { base: "eth", arb: "eth", op: "eth", rh: "eth", elysium: "hype" };
+const isMulti = (v) => VL.find((x) => x.vault.toLowerCase() === String(v).toLowerCase())?.kind === "multi";
+const chainById = (id) => CHAINS.find((c) => c.id === Number(id)) || null;
+const curChain = () => chainById(NET) || chainById(56) || { id: 56, key: "bsc", name: "BNB Chain", symbol: "BNB", explorer: "https://bscscan.com" };
+const chainLogo = (c, cls = "chainico") => `<img class="${cls}" src="/img/chain-${esc(c.key)}.png" alt="${esc(c.name)}">`;
+const coinLogo = (c, cls = "chainico") => `<img class="${cls}" src="/img/chain-${esc(GAS_LOGO[c.key] || c.key)}.png" alt="${esc(c.symbol)}">`;
+const mkeyKey = (v, id) => `${keyKey(v)}.${id}`;
+async function loadChains() { try { CHAINS = (await api("/api/mc/chains")).chains || []; } catch { CHAINS = []; } if (!chainById(NET)) NET = 56; }
+async function coinUsd(id) {
+  if (Date.now() - PXS.at > 60_000) { try { PXS = { at: Date.now(), map: await api("/api/mc/prices") }; } catch { PXS.at = Date.now(); } }
+  return Number(PXS.map?.[id]) || 0;
+}
+const fmtUsd = (v) => (!v || !isFinite(v) ? "" : v > 0 && v < 0.01 ? "<$0.01" : "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const toWei = (str, dec) => {
   const m = String(str).trim().replace(",", ".").match(/^(\d*)(?:\.(\d*))?$/);
   if (!m || (!m[1] && !m[2])) throw new Error("Enter an amount, like 0.25");
@@ -1226,13 +1264,29 @@ const pad32 = (h) => h.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 
 async function refreshVault() {
   if (!V) { $("onboard").style.display = ""; $("dash").style.display = "none"; return; }
-  try { VS = await api(`/api/vault?addr=${V.vault}`); }
+  const multi = isMulti(V.vault);
+  try { VS = multi ? { ...(await api(`/api/mc/vault?chain=${curChain().id}&addr=${V.vault}`)), multi: true, chainId: curChain().id } : await api(`/api/vault?addr=${V.vault}`); }
   catch (e) { if (/not a QVault/.test(e.message)) { VL = VL.filter((x) => x.vault.toLowerCase() !== V.vault.toLowerCase()); saveVL(); V = VL[0] ? { vault: VL[0].vault } : null; V ? LS.set("qv.vault", V) : LS.del("qv.vault"); return refreshVault(); } return; }
   $("onboard").style.display = "none"; $("dash").style.display = "block";
-  VB[VS.vault.toLowerCase()] = VS.bal; drawVaultList();
+  const C = multi ? curChain() : null;
+  VB[VS.vault.toLowerCase()] = { bal: VS.bal, sym: C ? C.symbol : "BNB" }; drawVaultList();
   $("vaultAddr").textContent = VS.vault;
   $("bal").textContent = Number(VS.bal).toFixed(4);
-  $("balUsd").textContent = S?.bnbUsd ? `≈ $${nf(Number(VS.bal) * S.bnbUsd, 2)}` : "";
+  $("btnNet").style.display = multi && CHAINS.length ? "" : "none";
+  if (multi) {
+    $("btnNet").innerHTML = `${chainLogo(C)}<span>${esc(C.name)}</span><span>▾</span>`;
+    $("balIco").innerHTML = coinLogo(C);
+    $("vaultNet").textContent = "Multichain vault";
+    const px = await coinUsd(C.id);
+    $("balUsd").textContent = px ? `≈ ${fmtUsd(Number(VS.bal) * px)}` : "";
+    const ni = $("netInfo"); ni.style.display = VS.exists ? "none" : "block";
+    ni.textContent = `Ready on ${C.name}. Your first send here also sets up your vault on this network, paid from that send's fee.`;
+  } else {
+    $("balIco").innerHTML = `<svg class="bnb" role="img" aria-label="BNB"><use href="#bnbmark"/></svg>`;
+    $("vaultNet").textContent = "Smart-contract wallet";
+    $("netInfo").style.display = "none";
+    $("balUsd").textContent = S?.bnbUsd ? `≈ $${nf(Number(VS.bal) * S.bnbUsd, 2)}` : "";
+  }
   $("keysLeft").textContent = nf(VS.keysLeft);
   $("epoch").textContent = VS.epoch + 1;
   lattice.set(VS.nextLeaf);
@@ -1249,10 +1303,10 @@ const errBox = (title, msg, retry) => {
   modal(`<h4>${esc(title)}</h4><div class="muted">${esc(msg)}</div><div class="row">${retry ? `<button class="gold" id="retry">Try again</button>` : ""}<button onclick="closeModal()">Close</button></div>`);
   if (retry) $("retry").onclick = retry;
 };
-const useVault = (vault) => {
+const useVault = (vault, kind = "classic") => {
   if (!isKnown(vault)) {
     const used = new Set(VL.map((x) => x.name)); let n = VL.length + 1; while (used.has(`Vault ${n}`)) n++;
-    VL.push({ vault, name: `Vault ${n}` }); saveVL();
+    VL.push({ vault, name: kind === "multi" ? `Vault ${n}` : `Vault ${n} (BNB classic)`, kind }); saveVL();
   }
   V = { vault }; LS.set("qv.vault", V);
 };
@@ -1268,13 +1322,18 @@ function drawVaultList() {
   el.innerHTML = VL.map((x) => {
     const on = V && x.vault.toLowerCase() === V.vault.toLowerCase();
     const b = VB[x.vault.toLowerCase()];
-    return `<button class="vchip${on ? " on" : ""}" data-vault="${esc(x.vault)}"><span class="vn">${esc(x.name)}</span><span class="va">${esc(short(x.vault))}</span><span class="vb">${b != null ? `${Number(b).toFixed(4)} BNB` : "…"}</span></button>`;
+    return `<button class="vchip${on ? " on" : ""}" data-vault="${esc(x.vault)}"><span class="vn">${esc(x.name)}</span><span class="va">${esc(short(x.vault))}${x.kind === "multi" ? "" : " · BNB Chain"}</span><span class="vb">${b != null ? `${Number(b.bal).toFixed(4)} ${esc(b.sym)}` : "…"}</span></button>`;
   }).join("") + `<button class="vchip add" id="vAdd"${VL.length >= MAX_VAULTS ? " disabled title=\"Remove one first\"" : ""}>+ Add vault</button>`;
   el.querySelectorAll("[data-vault]").forEach((b) => { b.onclick = () => switchVault(b.dataset.vault); });
   $("vAdd").onclick = addVaultModal;
 }
 async function loadVaultBalances() {
-  await Promise.all(VL.map(async (x) => { try { const r = await api(`/api/vault?addr=${x.vault}`); VB[x.vault.toLowerCase()] = r.bal; } catch { /* keep the last */ } }));
+  await Promise.all(VL.map(async (x) => {
+    try {
+      if (x.kind === "multi") { const c = curChain(); const r = await api(`/api/mc/vault?chain=${c.id}&addr=${x.vault}`); VB[x.vault.toLowerCase()] = { bal: r.bal, sym: c.symbol }; }
+      else { const r = await api(`/api/vault?addr=${x.vault}`); VB[x.vault.toLowerCase()] = { bal: r.bal, sym: "BNB" }; }
+    } catch { /* keep the last */ }
+  }));
   drawVaultList();
 }
 function addVaultModal() {
@@ -1292,7 +1351,7 @@ $("btnCreate").onclick = async () => {
   if (!roomFor()) return toast(fullMsg());
   modal(`<h4>Making your keys</h4><div class="muted"><span class="spin"></span>This browser is generating your 24 words and 1,024 one-time keys. It takes a few seconds. Nothing is sent yet, and the words never are.</div>`);
   let r;
-  try { r = await W("new"); } catch (e) { return errBox("Keys not made", e.message); }
+  try { r = await W("mnew", MC); } catch (e) { return errBox("Keys not made", e.message); }
   const showWords = () => {
     modal(`<h4>Write down your 24 words</h4><div class="muted">They exist only in this browser. We never see them and can't recover them. Without them nobody, us included, can move funds out of this vault. Your vault is a smart contract, so these words work only in QVault. Imported into MetaMask or another wallet, they open a different, empty account.</div>${wordsBlock(r.words)}<button class="gold" id="wrote">I wrote them down</button>`);
     wireWords(r.words);
@@ -1311,14 +1370,10 @@ $("btnCreate").onclick = async () => {
       deploy();
     };
   };
-  const deploy = async () => {
-    modal(`<h4>Deploying your vault</h4><div class="muted"><span class="spin"></span>Putting your vault on BNB Chain. The relayer pays the gas.</div>`);
-    try {
-      const d = await api("/api/deploy", { root: r.root, pubSeed: r.pubSeed });
-      useVault(d.vault); LS.set(keyKey(d.vault), { epoch: 0, used: {} });
-      $("feed").innerHTML = "";
-      r = null; closeModal(); feed(true, "Vault created", short(d.vault), d.hash); toast(`${vaultName(d.vault)} created. Deposit to start.`); refresh(); loadVaultBalances();
-    } catch (e) { errBox("Vault not deployed yet", `${e.message} Your words are still the same: keep them.`, deploy); }
+  const deploy = () => {   // a multichain address needs no deployment: each network sets the vault up with its first send
+    useVault(r.vault, "multi");
+    $("feed").innerHTML = "";
+    const v = r.vault; r = null; closeModal(); feed(true, "Vault created", short(v)); toast(`${vaultName(v)} created: the same address on ${CHAINS.length || 11} networks. Deposit to start.`); refresh(); loadVaultBalances();
   };
   showWords();
 };
@@ -1330,13 +1385,14 @@ $("btnImport").onclick = () => {
     const words = $("impWords").value;
     $("doImp").disabled = true; $("doImp").innerHTML = `<span class="spin"></span>Checking`;
     try {
-      const t = await W("tree", { words });
-      const p = await api(`/api/predict?root=${t.root}&pubSeed=${t.pubSeed}`);
-      if (!roomFor(p.vault)) throw new Error(fullMsg());
-      if (!p.exists) { const d = await api("/api/deploy", t); useVault(d.vault); }
-      else useVault(p.vault);
+      const t = await W("maddr", { words, ...MC });
+      if (!roomFor(t.vault)) throw new Error(fullMsg());
+      let classic = null;
+      try { const p = await api(`/api/predict?root=${t.root}&pubSeed=${t.pubSeed}`); if (p.exists) classic = p.vault; } catch { /* no classic vault */ }
+      if (classic && !isKnown(classic) && VL.length + 2 <= MAX_VAULTS) useVault(classic, "classic");
+      useVault(t.vault, "multi");
       $("feed").innerHTML = `<div class="empty">Your sends appear here, each with the key that signed it.</div>`;
-      closeModal(); toast(`${vaultName(p.vault)} opened`); refresh(); loadVaultBalances();
+      closeModal(); toast(classic ? `${vaultName(t.vault)} opened, with its classic BNB Chain vault` : `${vaultName(t.vault)} opened`); refresh(); loadVaultBalances();
     } catch (e) { toast(/invalid|mnemonic|checksum|word/i.test(e.message) ? "Those are not 24 valid backup words." : e.message); $("doImp").disabled = false; $("doImp").textContent = "Open vault"; }
   };
 };
@@ -1346,7 +1402,12 @@ $("btnWatch").onclick = () => {
     const a = $("watchA").value.trim();
     if (!isAddr(a)) return toast("Enter a 0x… address");
     if (!roomFor(a)) return toast(fullMsg());
-    try { await api(`/api/vault?addr=${a}`); useVault(a); closeModal(); refresh(); loadVaultBalances(); } catch (e) { toast(e.message); }
+    try { await api(`/api/vault?addr=${a}`); useVault(a, "classic"); closeModal(); refresh(); loadVaultBalances(); return; } catch (e) { if (!/not a QVault/i.test(e.message)) return toast(e.message); }
+    try {
+      const st = await api(`/api/mc/status?addr=${a}`);
+      if (!st.chains.some((x) => x.exists)) throw new Error("No vault found at this address yet. A new multichain vault appears after its first send: open it with your 24 words instead.");
+      useVault(a, "multi"); closeModal(); refresh(); loadVaultBalances();
+    } catch (e) { toast(e.message, 7000); }
   };
 };
 
@@ -1360,17 +1421,25 @@ document.addEventListener("error", (e) => {
   if (img?.tagName === "IMG" && img.classList.contains("tlogo")) { const d = document.createElement("span"); d.className = img.className + " ph"; d.textContent = img.dataset.initial || "?"; img.replaceWith(d); }
 }, true);
 
+let SEND_ID = 0;   // the open Send form; an older form's live refresh stops instead of writing another network's state
 async function sendModal(preToken = "") {
   if (!VS) return;
+  const myId = ++SEND_ID;
   let fees;
-  try { fees = await Promise.all([api("/api/relay-params?callGas=100000"), api("/api/relay-params?callGas=200000")]); } catch (e) { return toast(e.message); }
+  const M = !!VS.multi, C = M ? curChain() : null, SYM = M ? C.symbol : "BNB";
+  try {
+    fees = M ? await Promise.all([100000, 200000].map((g) => api(`/api/mc/params?chain=${C.id}&callGas=${g}&activate=${VS.exists ? 0 : 1}`)))
+      : await Promise.all([api("/api/relay-params?callGas=100000"), api("/api/relay-params?callGas=200000")]);
+  } catch (e) { return toast(e.message); }
+  const px = M ? await coinUsd(C.id) : 0;
+  const usdC = (v) => (M ? (px ? fmtUsd(Number(v) * px) : "") : usdTxt(v));
   const feeOf = (a) => BigInt(fees[a.id === "bnb" ? 0 : 1].relayerFee);
-  const assets = [{ id: "bnb", symbol: "BNB", decimals: 18, balWei: BigInt(VS.balWei) },
+  const assets = [{ id: "bnb", symbol: SYM, decimals: 18, balWei: BigInt(VS.balWei) },
     ...(VS.positions || []).map((r) => ({ id: r.token.toLowerCase(), ca: r.token, symbol: r.symbol || short(r.token), decimals: null, balWei: null }))];
   const addToken = (ca) => { let t = assets.find((x) => x.id === ca.toLowerCase()); if (!t) { t = { id: ca.toLowerCase(), ca, symbol: short(ca), decimals: null, balWei: null }; assets.push(t); } return t; };
   let sel = preToken && isAddr(preToken) ? addToken(preToken) : assets[0];
 
-  modal(`<h4>Send from your vault</h4>
+  modal(`<h4>Send from your vault${M ? ` on ${esc(C.name)}` : ""}</h4>
     <div class="assets" id="aList" role="radiogroup" aria-label="Asset"></div>
     <div class="row inline" style="margin:6px 0 0"><input id="sCa" placeholder="Other token address (0x…)" autocomplete="off" spellcheck="false"><button id="sCaAdd">Add</button></div>
     <div class="avail" id="aAvail" aria-live="polite"></div>
@@ -1388,28 +1457,28 @@ async function sendModal(preToken = "") {
   const maxOf = (a) => (a.balWei == null ? null : a.id === "bnb" ? (a.balWei > feeOf(a) ? a.balWei - feeOf(a) : 0n) : a.balWei);
   const drawList = () => {
     $("aList").innerHTML = assets.map((a) => `<button type="button" role="radio" aria-checked="${a === sel}" class="asset${a === sel ? " on" : ""}" data-a="${esc(a.id)}">
-      ${logoHtml(a)}<span class="asym">${esc(a.symbol)}</span><span class="abal">${amt(a)}${a.id === "bnb" && a.balWei != null && usdTxt(fromWei(a.balWei, 18, 18)) ? ` <span class="usd">≈ ${usdTxt(fromWei(a.balWei, 18, 18))}</span>` : ""}</span></button>`).join("");
+      ${a.id === "bnb" && M ? coinLogo(C, "tlogo") : logoHtml(a)}<span class="asym">${esc(a.symbol)}</span><span class="abal">${amt(a)}${a.id === "bnb" && a.balWei != null && usdC(fromWei(a.balWei, 18, 18)) ? ` <span class="usd">≈ ${usdC(fromWei(a.balWei, 18, 18))}</span>` : ""}</span></button>`).join("");
   };
   const drawInfo = () => {
     const el = $("aAvail"); if (!el) return;
     const fee = feeOf(sel), max = maxOf(sel), bnb = BigInt(VS.balWei);
     if (sel.balWei == null) { el.innerHTML = `<span class="muted">Reading balance…</span>`; return; }
     const lines = [`<div><span>Available</span><b>${amt(sel)} ${esc(sel.symbol)}</b></div>`,
-      `<div><span>Network fee</span><b>${fromWei(fee, 18, 6)} BNB</b></div>`,
+      `<div><span>Network fee${M && !VS.exists ? " (includes setting up the vault here)" : ""}</span><b>${fromWei(fee, 18, 6)} ${esc(SYM)}</b></div>`,
       `<div class="maxline"><span>You can send up to</span><b>${amt(sel, max)} ${esc(sel.symbol)}</b></div>`];
-    if (sel.id !== "bnb" && bnb < fee) lines.push(`<div class="warn">The vault needs ${fromWei(fee - bnb, 18, 6)} more BNB to pay the network fee.</div>`);
-    if (sel.id === "bnb" && max === 0n) lines.push(`<div class="warn">Not enough BNB to cover the network fee.</div>`);
+    if (sel.id !== "bnb" && bnb < fee) lines.push(`<div class="warn">The vault needs ${fromWei(fee - bnb, 18, 6)} more ${esc(SYM)} to pay the network fee.</div>`);
+    if (sel.id === "bnb" && max === 0n) lines.push(`<div class="warn">Not enough ${esc(SYM)} to cover the network fee.</div>`);
     el.innerHTML = lines.join("");
   };
   const loadToken = async (a) => {
-    try { const t = await api(`/api/tokeninfo?ca=${a.ca}&holder=${VS.vault}`); a.symbol = t.symbol || a.symbol; a.decimals = t.decimals; a.balWei = BigInt(t.bal); }
+    try { const t = await api(M ? `/api/mc/token?chain=${C.id}&ca=${a.ca}&holder=${VS.vault}` : `/api/tokeninfo?ca=${a.ca}&holder=${VS.vault}`); a.symbol = t.symbol || a.symbol; a.decimals = t.decimals; a.balWei = BigInt(t.bal); }
     catch (e) { if (a === sel) toast(e.message); }
   };
   const refreshAll = async () => {
-    if (!$("aList")) return false;   // modal closed
-    try { const v = await api(`/api/vault?addr=${VS.vault}`); VS = { ...VS, ...v }; assets[0].balWei = BigInt(VS.balWei); } catch { /* keep last */ }
+    if (!$("aList") || myId !== SEND_ID) return false;   // modal closed, or a newer form is open
+    try { const v = await api(M ? `/api/mc/vault?chain=${C.id}&addr=${VS.vault}` : `/api/vault?addr=${VS.vault}`); if (myId !== SEND_ID) return false; VS = { ...VS, ...v }; assets[0].balWei = BigInt(VS.balWei); } catch { /* keep last */ }
     await Promise.all(assets.filter((a) => a.id !== "bnb").map(loadToken));
-    if (!$("aList")) return false;
+    if (!$("aList") || myId !== SEND_ID) return false;
     drawList(); drawInfo(); return true;
   };
   drawList(); drawInfo(); refreshAll();
@@ -1418,7 +1487,7 @@ async function sendModal(preToken = "") {
   const drawAmtUsd = () => {
     const el = $("amtUsd"); if (!el) return;
     let v = null; try { v = sel.id === "bnb" && $("sAmt").value ? fromWei(toWei($("sAmt").value, 18), 18, 18) : null; } catch { v = null; }
-    el.textContent = v && usdTxt(v) ? `≈ ${usdTxt(v)}` : "";
+    el.textContent = v && usdC(v) ? `≈ ${usdC(v)}` : "";
   };
   $("sAmt").addEventListener("input", drawAmtUsd);
   $("aList").onclick = (e) => { const b = e.target.closest("[data-a]"); if (!b) return; sel = assets.find((x) => x.id === b.dataset.a); $("sAmt").value = ""; drawList(); drawInfo(); };
@@ -1442,7 +1511,10 @@ async function doSend({ asset, fee, to, amt, words, maxOf }) {
     const max = maxOf(asset);
     if (value <= 0n) throw new Error("Enter an amount above 0.");
     if (value > max) throw new Error(`You can send up to ${fromWei(max, asset.decimals, 6)} ${asset.symbol}${asset.id === "bnb" ? " after the network fee" : ""}.`);
-    if (BigInt(VS.balWei) < fee + (asset.id === "bnb" ? value : 0n)) throw new Error("Not enough BNB for the network fee.");
+    if (VS.multi) return await doSendMulti({ calls: asset.id === "bnb" ? [{ target: to, value: String(value), data: "0x" }] : [{ target: asset.ca, value: "0", data: "0xa9059cbb" + pad32(to) + pad32(value.toString(16)) }],
+      callGas: asset.id === "bnb" ? 100000 : 200000, fee, words, label: `${fromWei(value, asset.decimals, 6)} ${asset.symbol}`, to });
+    const SYM = VS.multi ? curChain().symbol : "BNB";
+    if (BigInt(VS.balWei) < fee + (asset.id === "bnb" ? value : 0n)) throw new Error(`Not enough ${SYM} for the network fee.`);
     const isBnb = asset.id === "bnb";
     const calls = isBnb ? [{ target: to, value: String(value), data: "0x" }]
       : [{ target: asset.ca, value: "0", data: "0xa9059cbb" + pad32(to) + pad32(value.toString(16)) }];
@@ -1465,6 +1537,80 @@ async function doSend({ asset, fee, to, amt, words, maxOf }) {
   } catch (e) { Sign.hide(); toast(e.message, 7000); }
   refresh();
 }
+/* multichain: sign with this network's keys (and its one-time activation when the vault isn't set up here yet), relay */
+async function doSendMulti({ calls, callGas, fee, words, label, to = null }) {
+  const C = curChain(), vault = VS.vault, activate = !VS.exists;
+  const value = calls.reduce((t, c) => t + BigInt(c.value || 0), 0n);
+  closeModal();
+  Sign.show(to ? `Sending ${label}` : label, activate ? `setting up your vault on ${C.name}` : `one-time key #${VS.nextLeaf + 1} · set ${VS.epoch + 1}`);
+  try {
+    // keys first (the slow part), then the fee, then sign at once: gas prices move while keys are built
+    await W("mprep", { words, ...MC, chainId: C.id, vault, root: VS.root, epoch: VS.epoch, activate });
+    const fresh = BigInt((await api(`/api/mc/params?chain=${C.id}&callGas=${callGas}&activate=${activate ? 1 : 0}`)).relayerFee);
+    if (fresh > fee * 3n / 2n) { Sign.hide(); return toast(`The network fee on ${C.name} rose to ${fromWei(fresh, 18, 6)} ${C.symbol}. Open Send again to see it.`, 7000); }
+    if (fresh > fee) fee = fresh;
+    // a small margin so one block of rising gas prices does not send it back; used only when the balance has room
+    if (BigInt(VS.balWei) >= (fee * 112n) / 100n + value) fee = (fee * 112n) / 100n;
+    if (BigInt(VS.balWei) < fee + value) { Sign.hide(); return toast(`Not enough ${C.symbol} for the amount plus the network fee. Lower the amount a little.`, 7000); }
+    let st = LS.get(mkeyKey(vault, C.id)); if (!st || st.epoch !== VS.epoch) st = { epoch: VS.epoch, used: {} };
+    const s = await W("msign", { words, ...MC, chainId: C.id, vault, state: st, root: VS.root, epoch: VS.epoch, calls, leaf: VS.nextLeaf,
+      deadline: Math.floor(Date.now() / 1000) + 300, relayerFee: String(fee), callGas, activate });
+    words = null;
+    LS.set(mkeyKey(vault, C.id), s.state);   // the key is recorded as used BEFORE the signature leaves the browser
+    Sign.step(3);
+    const r = await api("/api/mc/relay", { chainId: C.id, vault, action: s.action, sig: s.sig, proof: s.proof,
+      ...(s.act ? { activation: s.act.activation, actSig: s.act.sig, actProof: s.act.proof } : {}) });
+    if (!r.ok && r.simulatedOnly) { const st2 = LS.get(mkeyKey(vault, C.id)); if (st2) { delete st2.used[`${VS.epoch}:${VS.nextLeaf}`]; LS.set(mkeyKey(vault, C.id), st2); } }
+    Sign.hide();
+    if (r.ok && activate) feed(true, `Vault set up on ${C.name}`, "", r.activationHash || null);
+    if (r.ok) { if (calls.length) { feed(true, `Sent ${label} to ${short(to)}`, `key #${VS.nextLeaf + 1}`, r.hash); toastLink(`Sent ${label}`, r.hash); } else toastLink(`Your vault is set up on ${C.name}`, r.activationHash || r.hash); }
+    else { feed(false, `Not sent: ${r.reason}`, r.simulatedOnly ? "key kept" : "", r.hash); toastLink(`Not sent: ${r.reason}`, r.hash, 9000); }
+  } catch (e) { Sign.hide(); toast(e.message, 7000); }
+  refresh(); loadVaultBalances();
+}
+
+/* networks: switch, see where the vault is set up, and set it up ahead of the first send (paid by the vault there) */
+async function netModal() {
+  if (!VS?.multi) return;
+  const draw = (st) => {
+    const m = Object.fromEntries((st?.chains || []).map((x) => [x.chainId, x]));
+    $("netList").innerHTML = CHAINS.map((c) => {
+      const x = m[c.id], has = x && !x.error && BigInt(x.balWei || 0) > 0n;
+      const status = !x ? "…" : x.error ? "Not reachable right now" : x.exists ? `<span class="ns ok">● Set up</span>` : `<span class="ns">○ Ready: set up with the first send</span>`;
+      return `<div class="netrow${c.id === curChain().id ? " on" : ""}" data-net="${c.id}">${chainLogo(c, "")}<div><b>${esc(c.name)}</b>${c.id === curChain().id ? " ✓" : ""}<div class="ns">${status}</div></div>
+        <div class="nb">${has ? `${nf(fromWei(x.balWei, 18, 6), 4)} ${esc(c.symbol)}` : ""}${x && !x.exists && has ? `<div><button class="mini" data-act="${c.id}">Set up now</button></div>` : ""}</div></div>`;
+    }).join("");
+  };
+  modal(`<h4>Networks</h4><div class="muted">This vault has the same address on every network below. Send to it on any of them.</div><div class="netlist" id="netList"></div><div class="row"><button onclick="closeModal()">Close</button></div>`);
+  draw(null);
+  $("netList").onclick = (e) => {
+    const a = e.target.closest("[data-act]"); if (a) { e.stopPropagation(); return activateModal(Number(a.dataset.act)); }
+    const r = e.target.closest("[data-net]"); if (!r) return;
+    NET = Number(r.dataset.net); LS.set("qv.chain", NET); VS = null; closeModal(); toast(`Switched to ${curChain().name}`); refresh().then(loadVaultBalances);
+  };
+  try { draw(await api(`/api/mc/status?addr=${V.vault}`)); } catch (e) { toast(e.message); }
+}
+async function activateModal(id) {
+  NET = id; LS.set("qv.chain", NET);
+  await refreshVault();
+  const C = curChain();
+  if (VS.exists) { closeModal(); return toast(`Your vault is already set up on ${C.name}.`); }
+  let fee;
+  try { fee = BigInt((await api(`/api/mc/params?chain=${C.id}&callGas=21000&activate=1`)).relayerFee); } catch (e) { return toast(e.message); }
+  const px = await coinUsd(C.id), enough = BigInt(VS.balWei) >= fee;
+  modal(`<h4>Set up your vault on ${esc(C.name)}</h4>
+    <div class="muted">Your vault already receives on ${esc(C.name)}. Setting it up now means your first send there is a normal one. The vault pays the one-time fee from its ${esc(C.symbol)} on ${esc(C.name)}.</div>
+    <div class="avail"><div><span>One-time fee</span><b>${fromWei(fee, 18, 6)} ${esc(C.symbol)}${px ? ` (≈ ${fmtUsd(Number(fromWei(fee, 18, 18)) * px)})` : ""}</b></div><div><span>In the vault</span><b>${nf(fromWei(VS.balWei, 18, 6), 6)} ${esc(C.symbol)}</b></div>
+    ${enough ? "" : `<div class="warn">Not enough ${esc(C.symbol)} in the vault on ${esc(C.name)}.</div>`}</div>
+    <textarea id="aWords" rows="3" placeholder="Your 24 words (used in this browser only, to sign)" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea>
+    <div class="row"><button class="gold" id="aGo"${enough ? "" : " disabled"}>Sign and set up</button><button onclick="closeModal()">Cancel</button></div>`);
+  $("aGo").onclick = () => {
+    const words = $("aWords").value;
+    if (String(words).trim().split(/\s+/).length !== 24) return toast("Enter your 24 words to sign");
+    doSendMulti({ calls: [], callGas: 21000, fee, words, label: `Setting up your vault on ${C.name}` });
+  };
+}
+$("btnNet").onclick = () => netModal();
 $("btnSend").onclick = () => sendModal();
 $("pos").addEventListener("click", (e) => { const b = e.target.closest("[data-send]"); if (b) sendModal(b.dataset.send); });
 
@@ -1477,7 +1623,7 @@ $("btnTg").onclick = () => {
     <div class="row">${S?.bot ? `<a class="btn gold" href="https://t.me/${esc(S.bot)}" target="_blank" rel="noopener">Open the bot</a>` : ""}<button onclick="closeModal()">Close</button></div>`);
 };
 $("btnClose").onclick = () => {
-  modal(`<h4>Remove ${esc(vaultName(V.vault))} from this list?</h4><div class="muted">This only removes it from this browser. The vault and its funds stay on BNB Chain. Open it again with its address or your 24 words. Your other vaults stay.</div><div class="row"><button class="gold" id="doClose">Remove from list</button><button onclick="closeModal()">Cancel</button></div>`);
+  modal(`<h4>Remove ${esc(vaultName(V.vault))} from this list?</h4><div class="muted">This only removes it from this browser. The vault and its funds stay on ${VS?.multi ? "every network" : "BNB Chain"}. Open it again with its address or your 24 words. Your other vaults stay.</div><div class="row"><button class="gold" id="doClose">Remove from list</button><button onclick="closeModal()">Cancel</button></div>`);
   $("doClose").onclick = () => {
     VL = VL.filter((x) => x.vault.toLowerCase() !== V.vault.toLowerCase()); saveVL();
     V = VL[0] ? { vault: VL[0].vault } : null; V ? LS.set("qv.vault", V) : LS.del("qv.vault");
@@ -1493,12 +1639,17 @@ $("btnRename").onclick = () => {
   };
 };
 $("btnDeposit").onclick = () => {
+  if (VS?.multi) {
+    modal(`<h4>Deposit</h4><div class="muted">Send coins or tokens to this address on any of these networks. It's the same address on all of them: ${CHAINS.map((c) => esc(c.name)).join(", ")}. Don't use other networks: funds sent there can't be recovered.</div><div class="words selectall" style="word-break:break-all">${esc(VS.vault)}</div><button class="gold" id="cp">Copy address</button>`);
+    $("cp").onclick = async () => { if (await copyText(VS.vault, "Vault address")) closeModal(); };
+    return;
+  }
   modal(`<h4>Deposit</h4><div class="muted">Send BNB or any BEP-20 token to this address on <b>BNB Smart Chain</b> only. It's a smart-contract address: wallets and exchanges send to it like any other. Keep about 0.001 BNB in the vault for network fees.</div><div class="words selectall" style="word-break:break-all">${esc(VS.vault)}</div><button class="gold" id="cp">Copy address</button>`);
   $("cp").onclick = async () => { if (await copyText(VS.vault, "Vault address")) closeModal(); };
 };
 $("vaultAddr").onclick = () => copyText(VS.vault, "Vault address");
 
-refresh().then(route).then(loadVaultBalances);
+loadChains().then(refresh).then(route).then(loadVaultBalances);
 setInterval(refresh, 8000);
 setInterval(() => { if (V && document.visibilityState === "visible") loadVaultBalances(); }, 30000);
 setInterval(() => { const p = PAGES[location.pathname]; if (p === "stats" || p === "home") loadStats(); }, 30000);

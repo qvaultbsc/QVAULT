@@ -180,3 +180,11 @@ img.chainlogo { background: #fff0; object-fit: cover; }
 .coin { position: relative; display: inline-block; flex: 0 0 auto; line-height: 0; }
 .coin .badge { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; box-shadow: 0 0 0 2px var(--deck); }
 .item.asset .coin .badge { width: 13px; height: 13px; }
+
+/* network status */
+.nst { color: var(--dim); }
+.nst.ok { color: var(--ok); }
+.netdot.ok { background: rgba(61,220,151,.12); color: var(--ok); border: 1px solid rgba(61,220,151,.35); font-size: 15px; }
+.actlink { margin: 0 12px 6px; width: calc(100% - 24px); box-sizing: border-box; border: 1px dashed var(--line2); }
+.item button.ghost { min-height: 0; padding: 6px 12px; font-size: 12px; border: 1px solid var(--line2); border-radius: 999px; color: var(--gold); }
+.item button.ghost:disabled { color: var(--dim); opacity: .6; }

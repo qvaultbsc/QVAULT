@@ -501,7 +501,7 @@ async function doSignAndRelay({ calls, callGas, label, origin = null, rotate = n
     }
     if (r.ok || r.simulatedOnly) await local.remove(pendKey);
     if (!r.ok && r.simulatedOnly) { ks.release(s.action, BigInt(ctx.chainId), vault); await local.set({ [ctx.keysKey]: ks.state }); }
-    if (r.activationHash || (act && r.ok)) await logActivity(ctx, { ok: true, label: `Vault activated on ${ctx.c.name}`, hash: r.activationHash || null });
+    if ((r.activationHash || (act && r.ok)) && calls?.length) await logActivity(ctx, { ok: true, label: `Vault activated on ${ctx.c.name}`, hash: r.activationHash || null });
     await logActivity(ctx, { ok: r.ok, label: r.ok ? label : `Not sent: ${r.reason}`, hash: r.hash || null, origin, key: v.nextLeaf + 1 });
     await touch();
     if (r.ok && !rotate && v.keysLeft - 1 <= ROTATE_AT) maybeRotate(ctx.chainId).catch(() => {});
@@ -613,6 +613,53 @@ async function approve(id) {
 
 /* ── message router ── */
 const chainView = (c) => ({ id: c.id, key: c.key, name: c.name, symbol: c.symbol, explorer: c.explorer });
+/* ── per-network status, and activation ahead of the first send (paid by the vault on that network) ── */
+async function netStatus() {
+    const { vault } = await wallet();
+    const entry = (await vaultList()).find((x) => sameAddr(x.vault, vault));
+    if (!vault || entry?.kind !== "multi") return null;
+    const out = {};
+    try {
+        for (const x of (await api(`/api/mc/status?addr=${vault}`)).chains) if (!x.error) out[x.chainId] = { exists: x.exists, balWei: x.balWei };
+    } catch { /* an older server or none: read the networks directly */ }
+    await Promise.all(CHAINS.filter((c) => !out[c.id]).map(async (c) => {   // what the server didn't answer, straight from the network
+        try { const st = await directState(await ctxFor(vault, c.id)); out[c.id] = { exists: st.exists, balWei: st.balWei }; } catch { /* unreachable: no status */ }
+    }));
+    return out;
+}
+/** what activating on a network costs, and whether the vault there can pay it */
+async function activationQuote(chainId) {
+    const { vault } = await wallet();
+    const ctx = await ctxFor(vault, chainId);
+    if (!ctx.multi) throw classicOnly(ctx);
+    const v = await vaultState(ctx);
+    if (v.exists) return { chainId, active: true };
+    const fee = BigInt((await relayParams(ctx, 21000, true)).relayerFee);
+    return { chainId, active: false, fee: String(fee), balWei: String(v.balWei), enough: BigInt(v.balWei) >= fee };
+}
+async function activateOn(chainId) {
+    const q = await activationQuote(chainId);
+    if (q.active) return { ok: true, already: true, chainId };
+    if (!q.enough) throw new Error(`Not enough ${chainOf(chainId).symbol} in the vault on ${chainOf(chainId).name} to pay the activation.`);
+    return signAndRelay({ calls: [], callGas: 21000, label: `Vault activated on ${chainOf(chainId).name}`, chainId });
+}
+/** activate on every network where the vault holds enough to pay for it, one after another; progress in session "actJob" */
+async function activateAll() {
+    const st = (await netStatus()) || {};
+    const todo = CHAINS.filter((c) => st[c.id] && !st[c.id].exists && BigInt(st[c.id].balWei || 0) > 0n).map((c) => c.id);
+    const job = { running: true, todo, done: [], failed: [], at: Date.now() };
+    await session.set({ actJob: job });
+    for (const id of todo) {
+        try {
+            const r = await activateOn(id);
+            (r.ok ? job.done : job.failed).push({ chainId: id, reason: r.ok ? null : r.reason || "not activated", hash: r.activationHash || r.hash || null });
+        } catch (e) { job.failed.push({ chainId: id, reason: e.message }); }
+        await session.set({ actJob: job });
+    }
+    job.running = false; await session.set({ actJob: job });
+    return job;
+}
+
 const handlers = {
     async state() {
         const w = await wallet();
@@ -626,6 +673,11 @@ const handlers = {
     },
     async switchVault({ vault }) { return switchTo(vault); },
     async setChain({ chainId }) { return setChain(Number(chainId)); },
+    async netStatus() { return netStatus(); },
+    async activationQuote({ chainId }) { return activationQuote(Number(chainId)); },
+    async activate({ chainId }) { return activateOn(Number(chainId)); },
+    async activateAll() { return activateAll(); },
+    async actJob() { return (await session.get("actJob")).actJob || null; },
     async renameVault({ vault, name }) {
         const n = String(name || "").trim().slice(0, 24); if (!n) throw new Error("Enter a name.");
         const list = await vaultList(); const v = list.find((x) => sameAddr(x.vault, vault)); if (!v) throw new Error("That vault is not on this device.");

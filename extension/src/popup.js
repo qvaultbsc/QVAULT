@@ -241,12 +241,78 @@ const screens = {
         const classic = STATE.kind !== "multi";
         view(`${titlebar("Networks", "home")}
           ${classic ? `<div class="note warn" data-u="mx">${esc(STATE.name)} is a classic vault: BNB Chain only. Multichain vaults have one address on all of these networks.</div>` : ""}
+          ${classic ? "" : `<button class="item actlink" id="actgo"><span class="tok netdot ok">⚡</span><div class="meta"><div class="name">Activate networks</div><div class="small">Set up your vault ahead of the first send</div></div><div class="right">›</div></button>`}
           <div class="list grow">${STATE.chains.map((c) => `<button class="item${c.id === STATE.chain.id ? " on" : ""}" data-net="${c.id}">${netIcon(c)}
-              <div class="meta"><div class="name">${esc(c.name)}</div><div class="small">${esc(c.symbol)}</div></div>
-              <div class="right">${c.id === STATE.chain.id ? "✓" : ""}</div></button>`).join("")}</div>`);
+              <div class="meta"><div class="name">${esc(c.name)}${c.id === STATE.chain.id ? " ✓" : ""}</div><div class="small" data-nst="${c.id}">${esc(c.symbol)}</div></div>
+              <div class="right" data-nbal="${c.id}"></div></button>`).join("")}</div>`);
+        if (!classic) {
+            $("#actgo").onclick = () => screens.activation();
+            bg("netStatus").then((m) => {
+                for (const c of STATE.chains) {
+                    const x = m?.[c.id], st = app.querySelector(`[data-nst="${c.id}"]`), b = app.querySelector(`[data-nbal="${c.id}"]`);
+                    if (!x || !st) continue;
+                    st.innerHTML = x.exists ? `<span class="nst ok">● Active</span>` : `<span class="nst">○ Ready</span>`;
+                    if (BigInt(x.balWei || 0) > 0n) b.innerHTML = `${esc(nf(fromWei(x.balWei, 18, 6), 4))}<div class="small">${esc(c.symbol)}</div>`;
+                }
+            }).catch(() => {});
+        }
         app.querySelectorAll("[data-net]").forEach((b) => (b.onclick = async () => {
             try { await bg("setChain", { chainId: Number(b.dataset.net) }); STATE = await bg("state"); toast(`Switched to ${STATE.chain.name}`); screens.home(); } catch (e) { toast(e.message); }
         }));
+    },
+    /* activate the vault on networks ahead of the first send: the vault pays the one-time fee from its balance there */
+    async activation() {
+        view(`${titlebar("Activate networks", "networks")}
+          <div class="pad stack"><div class="muted">Your address already receives on every network. A network sets up your vault with your first send there. You can also do it now where the vault holds funds: it pays the one-time fee itself.</div></div>
+          <div class="list grow" id="al"><div class="empty">Checking every network…</div></div>
+          <div class="foot"><button class="primary" id="all" data-u="full" disabled>Activate all</button></div>`);
+        let m;
+        try { m = await bg("netStatus"); } catch (e) { $("#al").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+        const rows = STATE.chains.map((c) => ({ c, x: m?.[c.id] }));
+        const can = rows.filter((r) => r.x && !r.x.exists && BigInt(r.x.balWei || 0) > 0n);
+        $("#al").innerHTML = rows.map(({ c, x }) => `<div class="item">${netIcon(c)}<div class="meta"><div class="name">${esc(c.name)}</div>
+              <div class="small" data-q="${c.id}">${!x ? "Not reachable right now" : x.exists ? `<span class="nst ok">● Active</span>` : BigInt(x.balWei || 0) > 0n ? "Reading the fee…" : `No ${esc(c.symbol)} here yet: activates with your first send`}</div></div>
+              <div class="right">${x && !x.exists && BigInt(x.balWei || 0) > 0n ? `<button class="ghost" data-act="${c.id}" disabled>Activate</button>` : ""}</div></div>`).join("");
+        const one = async (id) => {
+            const c = STATE.chains.find((y) => y.id === id);
+            screens.progress(`Activating on ${c.name}`);
+            try {
+                const r = await bg("activate", { chainId: id });
+                const link = r.hash && c.explorer ? `${c.explorer}/tx/${r.activationHash || r.hash}` : null;
+                view(`<div class="pad grow"><div class="done"><div class="ring ${r.ok ? "ok" : "bad"}">${r.ok ? "✓" : "✕"}</div><h2>${esc(r.ok ? `Active on ${c.name}` : `Not activated: ${r.reason || "try again"}`)}</h2>
+                    ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">View on the explorer</a>` : ""}</div></div>
+                  <div class="foot"><button class="primary" id="done" data-u="full">Done</button></div>`);
+                $("#done").onclick = () => screens.activation();
+            } catch (e) { toast(e.message); screens.activation(); }
+        };
+        app.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => one(Number(b.dataset.act))));
+        for (const { c } of can) {
+            bg("activationQuote", { chainId: c.id }).then((q) => {
+                const el = app.querySelector(`[data-q="${c.id}"]`), b = app.querySelector(`[data-act="${c.id}"]`);
+                if (!el) return;
+                if (q.active) { el.innerHTML = `<span class="nst ok">● Active</span>`; b?.remove(); return; }
+                el.textContent = `Fee ${fromWei(q.fee, 18, 6)} ${c.symbol}${q.enough ? "" : `: needs more ${c.symbol}`}`;
+                if (b) b.disabled = !q.enough;
+            }).catch(() => { const el = app.querySelector(`[data-q="${c.id}"]`); if (el) el.textContent = "Fee not available right now"; });
+        }
+        const all = $("#all");
+        all.textContent = can.length ? `Activate all (${can.length})` : "Nothing to activate now";
+        all.disabled = !can.length;
+        all.onclick = async () => {
+            view(`<div class="pad grow stack" data-u="c10"><svg class="logo spin"><use href="#atom"/></svg><h2 class="center">Activating your vault</h2><div class="muted center" id="jp">Starting…</div></div>`);
+            const tick = setInterval(async () => {
+                const j = await bg("actJob").catch(() => null); const el = $("#jp");
+                if (j && el) el.textContent = `${j.done.length + j.failed.length} of ${j.todo.length} networks done`;
+            }, 1500);
+            let j; try { j = await bg("activateAll"); } catch (e) { clearInterval(tick); toast(e.message); return screens.activation(); }
+            clearInterval(tick);
+            const name = (id) => STATE.chains.find((y) => y.id === id)?.name || id;
+            view(`<div class="pad grow"><div class="done"><div class="ring ${j.failed.length ? "bad" : "ok"}">${j.failed.length ? "!" : "✓"}</div>
+                <h2>${j.done.length ? `Active on ${j.done.map((d) => esc(name(d.chainId))).join(", ")}` : "No network was activated"}</h2>
+                ${j.failed.map((f) => `<div class="muted">${esc(name(f.chainId))}: ${esc(f.reason || "not activated")}</div>`).join("")}</div></div>
+              <div class="foot"><button class="primary" id="done" data-u="full">Done</button></div>`);
+            $("#done").onclick = () => screens.networks();
+        };
     },
     addToken() {
         view(`${titlebar("Add a token", "home")}

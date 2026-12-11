@@ -22,14 +22,14 @@ async function copy(text, label) { try { await navigator.clipboard.writeText(tex
 const view = (html) => { app.innerHTML = html; app.scrollTop = 0; };
 const busy = (btn, label) => { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = label; };
 const unbusy = (btn) => { btn.disabled = false; btn.textContent = btn.dataset.label || btn.textContent; };
-const bnbIcon = (cls = "tok") => `<svg class="${cls}" role="img" aria-label="BNB"><use href="#bnbmark"/></svg>`;
-/* a network badge: the BNB mark, or the network's initials on its color */
-const NET_STYLE = { eth: ["#627EEA", "E"], base: ["#0052FF", "B"], arb: ["#28A0F0", "A"], op: ["#FF0420", "OP"], polygon: ["#8247E5", "P"], avax: ["#E84142", "A"],
-    hype: ["#50D2C1", "H"], monad: ["#836EF9", "M"], rh: ["#B5E000", "R"], elysium: ["#9B6BFF", "E"] };
-const netIcon = (c, cls = "tok") => {
-    if (!c || c.key === "bsc") return bnbIcon(cls);
-    const [bg, t] = NET_STYLE[c.key] || ["#556", c.name.slice(0, 1)];
-    return `<span class="${cls} netdot" role="img" aria-label="${esc(c.name)}" style="background:${bg}">${esc(t)}</span>`;
+/* network logos ship with the extension (icons/chains): the extension's CSP allows images from itself only */
+const netIcon = (c, cls = "tok") => `<img class="${cls} chainlogo" src="icons/chains/${esc(c?.key || "bsc")}.png" alt="${esc(c?.name || "BNB Chain")}">`;
+/* a network's gas coin: its own logo, with the network as a small badge where the coin comes from elsewhere (ETH on Base) */
+const GAS_LOGO = { base: "eth", arb: "eth", op: "eth", rh: "eth", elysium: "hype" };
+const coinIcon = (c) => {
+    const g = GAS_LOGO[c?.key];
+    if (!g) return netIcon(c);
+    return `<span class="coin"><img class="tok chainlogo" src="icons/chains/${g}.png" alt="${esc(c.symbol)}"><img class="badge" src="icons/chains/${esc(c.key)}.png" alt="${esc(c.name)}"></span>`;
 };
 const SYM = () => STATE?.chain?.symbol || "BNB";
 const tokIcon = (ca, sym) => `<img class="tok" src="${API}/api/logo/${esc(ca)}" alt="" data-initial="${esc((sym || "?").replace(/^\$/, "").slice(0, 1).toUpperCase())}">`;
@@ -41,9 +41,18 @@ let STATE = null, OV = null, FEES = null;
 const adding = () => !!STATE?.hasVault;   // a vault is already here: Create / Restore add one more
 const firstBack = () => (adding() ? "accounts" : "welcome");
 /** a small colored disc per vault address (like an account avatar) */
+const AV_COLORS = ["#01888C", "#FC7500", "#034F5D", "#F73F01", "#FC1960", "#C7144C", "#F3C100", "#1598F2", "#2465E1", "#F19E02"];
 const avatar = (addr, cls = "av") => {
-    const h = parseInt(String(addr).slice(2, 8), 16) || 0;
-    return `<span class="${cls}" style="background:linear-gradient(135deg,hsl(${h % 360} 70% 58%),hsl(${(h >> 9) % 360} 65% 42%))"></span>`;
+    let h = 2166136261;   // FNV-1a over the address, then a small PRNG
+    for (const ch of String(addr).toLowerCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const rnd = () => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ (h >>> 15), h | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pal = AV_COLORS.slice(), pick = () => pal.splice(Math.floor(rnd() * pal.length), 1)[0];
+    let out = `<rect width="100" height="100" fill="${pick()}"/>`;
+    for (let i = 0; i < 3; i++) {
+        const a = rnd() * Math.PI * 2, r = 25 + rnd() * 30, x = (Math.cos(a) * r).toFixed(1), y = (Math.sin(a) * r).toFixed(1);
+        out += `<rect width="100" height="100" fill="${pick()}" transform="translate(${x} ${y}) rotate(${(rnd() * 360).toFixed(1)} 50 50)"/>`;
+    }
+    return `<svg class="${cls}" viewBox="0 0 100 100" role="img" aria-hidden="true">${out}</svg>`;
 };
 
 /* ── screens ── */
@@ -203,13 +212,13 @@ const screens = {
         const toks = (OV.positions || []).map((r) => ({ ...r, usd: r.mc_usd && r.supply ? (r.amt * r.mc_usd) / r.supply : null }));
         const total = Number(OV.bal) * px + toks.reduce((a, t) => a + (t.usd || 0), 0);
         $("#total").textContent = px ? usd(total) : `${nf(OV.bal)} ${sym}`;
-        $("#sub").innerHTML = `${netIcon(C, "")} ${esc(nf(OV.bal, 6))} ${esc(sym)}`;
+        $("#sub").innerHTML = `<img class="chainlogo" src="icons/chains/${esc(GAS_LOGO[C.key] || C.key)}.png" alt=""> ${esc(nf(OV.bal, 6))} ${esc(sym)}`;
         $("#keys").innerHTML = OV.multi && !OV.exists
             ? `<svg><use href="#i-shield"/></svg><span>Ready on ${esc(C.name)}: your first send here activates the vault</span>`
             : `<svg><use href="#i-shield"/></svg><span><b>${nf(OV.keysLeft, 0)}</b> quantum-safe keys left${OV.keysLeft <= 8 ? ", switching to a fresh set" : ""}</span>`;
         if (OV.direct) $("#keys").insertAdjacentHTML("afterend", `<div class="note warn" data-u="mx">qvault.finance is unreachable. Balances come straight from ${esc(C.name)}, and sends go out from your gas wallet (Settings).</div>`);
         if (tab === "tokens") {
-            $("#list").innerHTML = `<div class="item">${netIcon(C)}<div class="meta"><div class="name">${esc(sym)}</div><div class="small">${esc(C.name)}</div></div>
+            $("#list").innerHTML = `<div class="item">${coinIcon(C)}<div class="meta"><div class="name">${esc(sym)}</div><div class="small">${esc(C.name)}</div></div>
                 <div class="right">${esc(nf(OV.bal, 6))}<div class="small">${px ? usd(Number(OV.bal) * px) : ""}</div></div></div>`
               + toks.map((t) => `<button class="item" data-send="${esc(t.token)}">${tokIcon(t.token, t.symbol)}<div class="meta"><div class="name">${esc(t.symbol || short(t.token))}</div><div class="small">${esc(t.name || "")}</div></div>
                 <div class="right">${esc(nf(t.amt, 2))}<div class="small">${t.usd != null ? usd(t.usd) : ""}</div></div></button>`).join("")
@@ -234,7 +243,7 @@ const screens = {
           ${classic ? `<div class="note warn" data-u="mx">${esc(STATE.name)} is a classic vault: BNB Chain only. Multichain vaults have one address on all of these networks.</div>` : ""}
           <div class="list grow">${STATE.chains.map((c) => `<button class="item${c.id === STATE.chain.id ? " on" : ""}" data-net="${c.id}">${netIcon(c)}
               <div class="meta"><div class="name">${esc(c.name)}</div><div class="small">${esc(c.symbol)}</div></div>
-              <div class="right">${c.id === STATE.chain.id ? "✓" : classic && c.id !== 56 ? `<span class="small">BNB only</span>` : ""}</div></button>`).join("")}</div>`);
+              <div class="right">${c.id === STATE.chain.id ? "✓" : ""}</div></button>`).join("")}</div>`);
         app.querySelectorAll("[data-net]").forEach((b) => (b.onclick = async () => {
             try { await bg("setChain", { chainId: Number(b.dataset.net) }); STATE = await bg("state"); toast(`Switched to ${STATE.chain.name}`); screens.home(); } catch (e) { toast(e.message); }
         }));
@@ -271,7 +280,7 @@ const screens = {
         }));
         app.querySelectorAll("[data-ren]").forEach((b) => (b.onclick = () => screens.rename(b.dataset.ren)));
         $("#add").onclick = () => screens.addVault();
-        bg("vaultBalances").then((m) => { for (const [a, w] of Object.entries(m)) { const el = app.querySelector(`[data-bal="${a}"]`); if (el) el.innerHTML = w == null ? `<div class="small">BNB Chain only</div>` : `${esc(nf(fromWei(w, 18, 6), 4))}<div class="small">${esc(SYM())}</div>`; } }).catch(() => {});
+        bg("vaultBalances").then((m) => { for (const [a, w] of Object.entries(m)) { const el = app.querySelector(`[data-bal="${a}"]`); if (el) el.innerHTML = w == null ? `—<div class="small">${esc(SYM())}</div>` : `${esc(nf(fromWei(w, 18, 6), 4))}<div class="small">${esc(SYM())}</div>`; } }).catch(() => {});
     },
     rename(vault) {
         const v = STATE.vaults.find((x) => x.vault.toLowerCase() === vault.toLowerCase());
@@ -326,7 +335,7 @@ const screens = {
           <div class="foot"><button class="primary" id="next" data-u="full">Review</button></div>`);
         const drawAssets = () => {
             $("#assets").innerHTML = assets.map((a) => `<button type="button" role="radio" aria-checked="${a === sel}" class="item asset${a === sel ? " on" : ""}" data-a="${esc(a.id)}">
-                ${a.id === "bnb" ? netIcon(C) : tokIcon(a.id, a.symbol)}<div class="meta"><div class="name">${esc(a.symbol)}</div></div>
+                ${a.id === "bnb" ? coinIcon(C) : tokIcon(a.id, a.symbol)}<div class="meta"><div class="name">${esc(a.symbol)}</div></div>
                 <div class="right">${a.balWei == null ? "…" : esc(nf(fromWei(a.balWei, a.decimals, 6), 6))}<div class="small">${a.id === "bnb" && px ? usd(Number(fromWei(a.balWei, 18, 18)) * px) : ""}</div></div></button>`).join("");
         };
         $("#assets").onclick = (e) => { const b = e.target.closest("[data-a]"); if (b) pick(b.dataset.a); };

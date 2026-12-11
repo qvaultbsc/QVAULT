@@ -10,7 +10,7 @@
 // ONE-TIME KEYS: never sign two different actions with the same leaf. If a tx is dropped,
 // re-broadcast the SAME signed action. KeyState below enforces this for you.
 import { keccak_256 } from "@noble/hashes/sha3";
-import { AbiCoder, Mnemonic, getBytes, hexlify, keccak256, randomBytes, toUtf8Bytes } from "ethers";
+import { AbiCoder, Mnemonic, getAddress, getBytes, hexlify, keccak256, randomBytes, toUtf8Bytes } from "ethers";
 
 export const L = 67;
 export const W_MAX = 15;
@@ -191,4 +191,58 @@ export class KeyState {
     nextTree() {
         return this.treeFor(this.state.epoch + 1);
     }
+}
+
+/* ── multichain (QVaultMultichainFactory) ────────────────────────────────
+   One vault address on every chain. The address commits to a MASTER key tree; each chain runs the vault on
+   its OWN key tree, chosen by a master signature, so no one-time key is ever used on two chains.
+   Frozen derivation (v1): changing any of it would make a master leaf sign a second, different activation. */
+const MASTER_TAG = getBytes(keccak256(toUtf8Bytes("QVault.master.v1")));
+const CHAIN_TAG = getBytes(keccak256(toUtf8Bytes("QVault.chain.v1")));
+export const ACTIVATE_DOMAIN = keccak256(toUtf8Bytes("QVault.activate.v1"));
+
+/** Seed of the master tree (it only ever signs chain activations). */
+export const masterSeedOf = (seed) => hexlify(keccak_256(cat(getBytes(seed), MASTER_TAG)));
+/** Seed of the key trees this vault uses on `chainId` (rotation n of that chain uses epoch n). */
+export const chainSeedOf = (seed, chainId) => hexlify(keccak_256(cat(getBytes(seed), CHAIN_TAG, u256(chainId))));
+
+/**
+ * Master leaf of each chain. APPEND-ONLY: a leaf must never be given to a second chain, and an entry must
+ * never change, or one master key would sign two different activations.
+ */
+export const MASTER_LEAF = Object.freeze({
+    56: 0, 1: 1, 8453: 2, 42161: 3, 999: 4, 4663: 5, 99901: 6, 137: 7, 143: 8, 43114: 9, 10: 10,
+});
+export const masterLeafOf = (chainId) => {
+    const leaf = MASTER_LEAF[Number(chainId)];
+    if (leaf === undefined) throw new Error(`chain ${chainId} is not supported`);
+    return leaf;
+};
+
+/** CREATE2 address of an EIP-1167 clone of `implementation` made by `factory` (same as Clones.predictDeterministicAddress). */
+export function cloneAddress(factory, implementation, salt) {
+    const impl = getBytes(implementation), f = getBytes(factory);
+    const init = cat(getBytes("0x3d602d80600a3d3981f3363d3d373d3d3d363d73"), impl, getBytes("0x5af43d82803e903d91602b57fd5bf3"));
+    const h = keccak_256(cat(new Uint8Array([0xff]), f, getBytes(salt), keccak_256(init)));
+    return getAddress(hexlify(h.slice(12)));
+}
+
+/** The vault address for a master tree: the same on every chain the factory is deployed on. */
+export const multichainVaultAddress = (factory, implementation, masterRoot, masterPubSeed, salt = ZERO32) =>
+    cloneAddress(factory, implementation, keccak256(coder.encode(["bytes32", "bytes32", "bytes32"], [masterRoot, masterPubSeed, salt])));
+
+export const activationDigest = (chainId, vault, root, pubSeed) =>
+    keccak256(coder.encode(["bytes32", "uint256", "address", "bytes32", "bytes32"], [ACTIVATE_DOMAIN, chainId, vault, root, pubSeed]));
+
+/**
+ * The signed activation that brings `vault` up on `chainId` with its first chain tree (epoch 0).
+ * Deterministic: asking again for the same chain gives the very same signature, never a second message.
+ */
+export function signActivation(seed, masterTree, chainTree, chainId, vault, salt = ZERO32) {
+    if (chainTree.epoch !== 0) throw new Error("activation always uses the chain's first key tree");
+    if (chainTree.pubSeed !== pubSeedFor(chainSeedOf(seed, chainId), 0)) throw new Error("that key tree is not this chain's");
+    const leaf = masterLeafOf(chainId);
+    const digest = activationDigest(chainId, vault, chainTree.root, chainTree.pubSeed);
+    const { sig, proof } = signDigest(masterSeedOf(seed), masterTree, leaf, digest);
+    return { activation: { masterRoot: masterTree.root, masterPubSeed: masterTree.pubSeed, salt, root: chainTree.root, pubSeed: chainTree.pubSeed, leaf }, sig, proof };
 }

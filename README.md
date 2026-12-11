@@ -1,6 +1,6 @@
 # Quantum Vault
 
-Quantum-resistant smart-contract wallet for BNB Smart Chain.
+Quantum-resistant smart-contract wallet for BNB Smart Chain and, through the browser extension, ten more EVM networks.
 
 A Quantum Vault is a contract wallet that moves funds only when it receives a valid **hash-based one-time
 signature** (Winternitz OTS over keccak256). There is no ECDSA key anywhere in its authorisation, so the
@@ -44,6 +44,27 @@ apply. Hash-based signatures are the same family as the NIST-standardised SPHINC
 The full scheme is specified at the top of [`src/WOTS.sol`](src/WOTS.sol). [`js/qvault.mjs`](js/qvault.mjs)
 implements the signer and matches the contract byte for byte.
 
+## Multichain vaults
+
+From version 0.2.0 the browser extension creates vaults that have **one address on every supported network**:
+BNB Smart Chain, Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, Avalanche C-Chain, HyperEVM, Monad,
+Robinhood Chain and Elysium ([`js/chains.mjs`](js/chains.mjs)).
+
+A one-time key must never sign on two networks, so each network gets its own key tree:
+
+1. **Master tree.** The address commits to a master WOTS tree derived from the seed. `QVaultMultichainFactory`
+   is deployed through the deterministic CREATE2 deployer with identical bytecode everywhere, so `predict()`
+   returns the same vault address on every network.
+2. **Activation.** The first time a vault is used on a network, one master key signs the root of that
+   network's tree. Each network has a fixed master leaf, so no master key is ever used twice. The factory then
+   deploys the vault with the per-network tree, and the cost is charged to that first action.
+3. **Per-network trees.** After activation the vault works exactly like a BNB Smart Chain vault, with its own
+   1,024 one-time keys and rotation.
+
+The derivation (`masterSeed`, `chainSeed` and the master-leaf table in [`js/qvault.mjs`](js/qvault.mjs)) is
+fixed; the table only grows when a network is added. Vaults created by extension 0.1.x and by the website remain
+single-network vaults on BNB Smart Chain.
+
 ## Deployments
 
 BNB Smart Chain (chain id 56):
@@ -56,18 +77,27 @@ BNB Smart Chain (chain id 56):
 Both are verified on [Sourcify](https://sourcify.dev) (exact match). The factory has no owner and charges no
 creation fee. Standard-JSON inputs for BscScan verification are in [`verify/`](verify/).
 
+Multichain vaults use the same addresses on all 11 networks (transactions in
+[`deployments/QVaultMultichainFactory.json`](deployments/QVaultMultichainFactory.json)):
+
+| Contract | Address |
+|---|---|
+| QVaultMultichainFactory | `0xF17a7875F0F64DC77986C7d49046B4F8D43759B3` |
+| QVault (implementation) | `0xB04C5E22AE88D60756c8b3f65CBc9874473EE8F5` |
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/` | Solidity contracts: `WOTS.sol` (verification library), `QVault.sol`, `QVaultFactory.sol` |
+| `src/` | Solidity contracts: `WOTS.sol` (verification library), `QVault.sol`, `QVaultFactory.sol`, `QVaultMultichainFactory.sol` |
 | `test/` | Foundry tests, including a Solidity reference signer |
-| `js/qvault.mjs` | JavaScript signer: seed, key tree, signatures, one-time-key bookkeeping (`KeyState`) |
+| `js/qvault.mjs` | JavaScript signer: seed, key tree, signatures, one-time-key bookkeeping (`KeyState`), multichain keys |
+| `js/chains.mjs` | Supported networks and their public RPC endpoints |
 | `web/` | Website and API server. Keys are created and used only in the browser (`worker.mjs`) |
 | `extension/` | Browser extension (Manifest V3) for Chromium browsers and Firefox |
 | `bot/` | Relayer engine, trade routing (PancakeSwap V2, four.meme, Flap) and the Telegram bot |
 | `mainnet/` | Factory deployment script and the environment template |
-| `deployments/` | Addresses and transaction of the live deployment |
+| `deployments/` | Addresses and transactions of the live deployments |
 | `verify/` | BscScan verification inputs |
 
 ## Custody model

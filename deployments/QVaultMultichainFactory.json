@@ -1,0 +1,63 @@
+{
+  "factory": "0xF17a7875F0F64DC77986C7d49046B4F8D43759B3",
+  "implementation": "0xB04C5E22AE88D60756c8b3f65CBc9874473EE8F5",
+  "create2Deployer": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+  "salt": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "networks": [
+    {
+      "chainId": 56,
+      "name": "BNB Chain",
+      "tx": "0xa5d2416be8199c3555b50172fbe68b01281a6deac9aed76800eb89a40d66c4aa"
+    },
+    {
+      "chainId": 1,
+      "name": "Ethereum",
+      "tx": "0x979b18f9f7ba299e25c1270fa439e2c8d488a2b9064b5d2891afe551d09cec68"
+    },
+    {
+      "chainId": 8453,
+      "name": "Base",
+      "tx": "0x054d64433348613e0458383b587ed5c48abf39ba0b84b567cbc82f1c0bb475d3"
+    },
+    {
+      "chainId": 42161,
+      "name": "Arbitrum One",
+      "tx": "0x054427744f5d71fc5b81e421e046419a71472ad90e57c087e154c1ed31cb4b86"
+    },
+    {
+      "chainId": 10,
+      "name": "OP Mainnet",
+      "tx": "0x51ccdee13f03ed4cf4beb23706761b487e56e98ad1d2b79a14cad50319e7babe"
+    },
+    {
+      "chainId": 137,
+      "name": "Polygon",
+      "tx": "0x71db40aa43d9c96af65dd2f934116717beb2dd6074d9dedb8afc3c0d1aae9d0d"
+    },
+    {
+      "chainId": 43114,
+      "name": "Avalanche",
+      "tx": "0xa2474d6dc6f4c664028cbe4999abeb2a34ed63e5b778754609948bda4fba33d1"
+    },
+    {
+      "chainId": 999,
+      "name": "HyperEVM",
+      "tx": "0x70205216862f93a3ca9737f33458ffe48182e9590b7ba9a89e1b1a81375d1ea9"
+    },
+    {
+      "chainId": 143,
+      "name": "Monad",
+      "tx": "0x0ae17b6f144afbee633284ba025d849f566a14488802850ac2ff6874788385f9"
+    },
+    {
+      "chainId": 4663,
+      "name": "Robinhood Chain",
+      "tx": "0x25e3fe39f55f17f8391da0cbac441bb595d41bda0d35cdedd771894f15229c6d"
+    },
+    {
+      "chainId": 99901,
+      "name": "Elysium",
+      "tx": "0xab06029570030c32059f7dd5d8be6b7825442f3c0aaadb284374e576d5759914"
+    }
+  ]
+}
